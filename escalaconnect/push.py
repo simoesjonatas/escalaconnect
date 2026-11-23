@@ -9,10 +9,11 @@ from escalaconnect import monitor_fila
 logger = logging.getLogger(__name__)
 
 
-def notificar_push(usuario_id, titulo, corpo, tipo, purpose, escala_id=None, throttle_horas=0):
+def notificar_push(usuario_id, titulo, corpo, tipo, purpose, escala_id=None, throttle_horas=0, guardar_aviso=True):
     """Guarda o aviso na caixa do app e enfileira o push, depois do commit da transação atual.
 
     O aviso fica guardado mesmo sem aparelho; o push só sai para quem tem o app.
+    `guardar_aviso=False`: só o push (quem chama já guardou os avisos, como no resumo de ofertas).
     Devolve True só quando enfileirou o push. Import tardio de api.*: os services
     dos outros apps chamam esta função e a API depende deles, não o contrário.
     """
@@ -25,7 +26,7 @@ def notificar_push(usuario_id, titulo, corpo, tipo, purpose, escala_id=None, thr
         usuario_id=usuario_id, escala_id=escala_id, purpose=purpose,
         criado_em__gte=timezone.now() - timedelta(hours=throttle_horas),
     ).exists()
-    if not repetido:
+    if guardar_aviso and not repetido:
         Aviso.objects.create(
             usuario_id=usuario_id, titulo=titulo[:120], corpo=corpo[:255], tipo=tipo, purpose=purpose,
             escala_id=escala_id,

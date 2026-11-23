@@ -582,6 +582,99 @@ class OfertaParaVagaTests(LiderancaTestCase):
         self.assertEqual((aviso.titulo, aviso.lido_em), ('3 pessoas querem servir', None))
         self.assertTrue(aviso.corpo.startswith('Culto de Quarta · '))
 
+    def oferecer_em_sequencia(self, pessoa, vagas):
+        """Ofertas seguidas, como no app: os avisos ao líder ficam agendados e rodam depois de todas.
+        Devolve quantos avisos foram agendados."""
+        from unittest import mock
+
+        from api.tasks import avisar_ofertas_ao_lider
+        agendadas = []
+        with mock.patch.object(avisar_ofertas_ao_lider, 'apply_async',
+                               side_effect=lambda args, countdown: agendadas.append((args, countdown))), \
+                self.captureOnCommitCallbacks(execute=True):
+            for vaga in vagas:
+                Rendimento.objects.create(escala=vaga, candidato=pessoa)
+        self.assertEqual(self.enviadas_para(TOKEN_LIDER), [])  # nada na hora
+        self.assertLessEqual({countdown for _, countdown in agendadas}, {180})
+        with self.captureOnCommitCallbacks(execute=True):
+            for args, _ in agendadas:
+                avisar_ofertas_ao_lider(*args)
+        return len(agendadas)
+
+    def vaga_em(self, dias, nome=None):
+        """Vaga num culto daqui a `dias` dias."""
+        inicio = timezone.now() + timedelta(days=dias)
+        evento = Evento.objects.create(nome=nome or f'Culto em {dias} dias', data_inicio=inicio,
+                                       data_fim=inicio + timedelta(hours=2))
+        return Escala.objects.create(funcao=self.funcao, evento=evento)
+
+    def zenas(self):
+        pessoa = criar_usuario(username='zenas', cpf='11144477735', first_name='Zenas', last_name='Rita')
+        MembrosEquipe.objects.create(usuario=pessoa, equipe=self.equipe, aprovado=True)
+        return pessoa
+
+    def avisos_de_oferta(self):
+        from api.models import Aviso
+        return list(Aviso.objects.filter(usuario=self.lider, purpose='oferta_lider').order_by('escala__evento__data_inicio'))
+
+    def rodar_ofertas_da_semana(self, dias_depois):
+        from unittest import mock
+
+        from api.tasks import avisar_ofertas_da_semana
+        self.post.reset_mock()
+        with mock.patch('django.utils.timezone.now', return_value=timezone.now() + timedelta(days=dias_depois)), \
+                self.captureOnCommitCallbacks(execute=True):
+            avisar_ofertas_da_semana()
+        return self.enviadas_para(TOKEN_LIDER)
+
+    def test_quem_se_oferece_em_varios_cultos_da_semana_gera_um_push_so(self):
+        segunda_vaga = Escala.objects.create(funcao=self.funcao, evento=self.outro_culto)
+        self.oferecer_em_sequencia(self.zenas(), [self.vaga, segunda_vaga, self.vaga_em(5), self.vaga_em(6)])
+        ((titulo, corpo),) = self.enviadas_para(TOKEN_LIDER)
+        self.assertEqual(titulo, 'Zenas Rita quer servir')
+        self.assertTrue(corpo.startswith('3 cultos · '), corpo)
+        (push,) = [m for m in self.mensagens() if m['to'] == TOKEN_LIDER]
+        # O toque abre o culto mais próximo (o app atual já sabe abrir a tela do culto).
+        self.assertEqual(push['data'], {'tipo': 'oferta_lider', 'escala_id': self.vaga.pk, 'evento_id': self.outro_culto.pk})
+        # Na caixa, um aviso por culto.
+        self.assertEqual([a.titulo for a in self.avisos_de_oferta()],
+                         ['Voluntário para as vagas', 'Voluntário para a vaga', 'Voluntário para a vaga'])
+        self.assertTrue(self.avisos_de_oferta()[0].corpo.endswith(' · Porta'))  # duas vagas de Porta: a função uma vez
+
+    def test_varias_pessoas_em_varios_cultos(self):
+        self.oferecer()
+        joao = criar_usuario(username='joao', cpf='12345678909')
+        MembrosEquipe.objects.create(usuario=joao, equipe=self.equipe, aprovado=True)
+        self.post.reset_mock()
+        self.oferecer_em_sequencia(joao, [self.vaga_em(5), self.vaga_em(6)])
+        self.assertEqual([t for t, _ in self.enviadas_para(TOKEN_LIDER)], ['joao quer servir'])
+
+    def test_oferta_em_um_culto_so_continua_abrindo_o_culto(self):
+        segunda_vaga = Escala.objects.create(funcao=self.funcao, evento=self.outro_culto)
+        self.oferecer_em_sequencia(self.zenas(), [self.vaga, segunda_vaga])
+        (push,) = [m for m in self.mensagens() if m['to'] == TOKEN_LIDER]
+        self.assertEqual(push['title'], 'Voluntário para as vagas')  # uma pessoa em duas vagas
+        self.assertTrue(push['body'].startswith('Zenas Rita · '), push['body'])
+        self.assertEqual(push['data']['evento_id'], self.outro_culto.pk)
+
+    def test_culto_depois_da_semana_avisa_quando_entra_na_semana(self):
+        zenas = self.zenas()
+        vagas = [self.vaga_em(20, 'Culto de Natal'), self.vaga_em(27, 'Culto da Virada')]
+        self.assertEqual(self.oferecer_em_sequencia(zenas, vagas), 0)  # nada agendado, nada enviado
+        self.assertEqual(self.rodar_ofertas_da_semana(10), [])  # ainda longe
+        (aviso,) = self.rodar_ofertas_da_semana(14)  # o Culto de Natal entrou na semana
+        self.assertEqual(aviso[0], 'Voluntário para a vaga')
+        self.assertIn('Zenas Rita', aviso[1])
+        self.assertEqual(self.rodar_ofertas_da_semana(15), [])  # não repete
+        self.assertEqual(len(self.rodar_ofertas_da_semana(21)), 1)  # a Virada entrou na semana
+
+    def test_vaga_preenchida_antes_de_entrar_na_semana_nao_avisa(self):
+        vaga = self.vaga_em(20)
+        self.oferecer_em_sequencia(self.zenas(), [vaga])
+        vaga.usuario = self.user
+        vaga.save()
+        self.assertEqual(self.rodar_ofertas_da_semana(14), [])
+
     def test_lista_de_vagas_do_lider_conta_quem_se_ofereceu(self):
         def ofertas_na_lista():
             (vaga,) = [v for v in self.como(self.lider).get('/api/v1/lider/vagas/').data if v['id'] == self.vaga.pk]

@@ -350,10 +350,20 @@ EMAIL_LEMBRETE_DIAS_ANTES = config('EMAIL_LEMBRETE_DIAS_ANTES', default=3, cast=
 EMAIL_LEMBRETE_HORA = config('EMAIL_LEMBRETE_HORA', default=10, cast=int)
 EMAIL_LEMBRETE_INICIO_HORA = config('EMAIL_LEMBRETE_INICIO_HORA', default=7, cast=int)
 EMAIL_LEMBRETE_FIM_HORA = config('EMAIL_LEMBRETE_FIM_HORA', default=22, cast=int)
+# Segundos entre a oferta "Quer servir" e o aviso ao líder (api.tasks.avisar_ofertas_ao_lider):
+# junta num push só quem se oferece em vários cultos em sequência.
+OFERTAS_LIDER_ESPERA = config('OFERTAS_LIDER_ESPERA', default=180, cast=int)
+# Só ofertas para cultos dos próximos OFERTAS_LIDER_DIAS dias avisam o líder; as dos cultos mais
+# distantes avisam quando o culto entra nesse prazo, se a vaga ainda estiver aberta (todo dia às 9h).
+OFERTAS_LIDER_DIAS = config('OFERTAS_LIDER_DIAS', default=7, cast=int)
 CELERY_BEAT_SCHEDULE = {
     'lembretes-de-escala': {
         'task': 'api.tasks.lembretes_de_escala',
         'schedule': crontab(minute='*/10'),
+    },
+    'ofertas-da-semana': {
+        'task': 'api.tasks.avisar_ofertas_da_semana',
+        'schedule': crontab(hour=9, minute=0),
     },
     'lembretes-por-email': {
         'task': 'api.tasks.lembretes_por_email',

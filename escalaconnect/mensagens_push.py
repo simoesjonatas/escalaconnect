@@ -142,12 +142,26 @@ def lider_ofertas(evento, quantas):
     return pessoas, f'{evento.nome} · {_quando(evento.data_inicio)}'
 
 
-def lider_oferta(oferta):
-    escala = oferta.escala
-    return (
-        'Voluntário para a vaga',
-        f'{_nome(oferta.candidato)} · {_quando(escala.evento.data_inicio)} · {escala.funcao.nome}',
-    )
+def lider_ofertas_em_cultos(ofertas):
+    """Ofertas em vários cultos, que chegaram juntas: 'Zenas Rita quer servir' · '6 cultos · dom 13/12 a dom 27/12'."""
+    pessoas = {o.candidato_id: o.candidato for o in ofertas}
+    datas = sorted({o.escala.evento_id: o.escala.evento.data_inicio for o in ofertas}.values())
+    if len(pessoas) == 1:
+        titulo = f'{_nome(next(iter(pessoas.values())))} quer servir'
+    else:
+        titulo = f'{len(pessoas)} pessoas querem servir'
+    periodo = _dia(datas[0]) if _dia(datas[0]) == _dia(datas[-1]) else f'{_dia(datas[0])} a {_dia(datas[-1])}'
+    return titulo, f'{len(datas)} cultos · {periodo}'
+
+
+def lider_oferta(ofertas):
+    """Uma pessoa se ofereceu num culto, em uma ou mais vagas: 'Zenas Rita · dom 13/12, 09:45 · Câmera 1 e Câmera 2'."""
+    escala = ofertas[0].escala
+    funcoes = list(dict.fromkeys(o.escala.funcao.nome for o in ofertas))
+    nomes = funcoes[0] if len(funcoes) == 1 else f"{', '.join(funcoes[:-1])} e {funcoes[-1]}"
+    titulo = 'Voluntário para a vaga' if len(ofertas) == 1 else 'Voluntário para as vagas'
+    return titulo, f'{_nome(ofertas[0].candidato)} · {_quando(escala.evento.data_inicio)} · {nomes}'
+
 
 
 def lider_vagas_de_quem_saiu(nome, escalas):

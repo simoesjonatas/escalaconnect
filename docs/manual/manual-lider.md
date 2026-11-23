@@ -127,7 +127,7 @@ As ofertas **não aparecem nas pendências** nem contam no número vermelho, por
 
 No site, quem se ofereceu aparece em **Buracos na escala**, na coluna **Podem servir** (com a mãozinha).
 
-Para não lotar seu celular, a **primeira** oferta para um culto chega como notificação ("Voluntário para a vaga"); as seguintes, nas próximas 12 horas, só atualizam o mesmo aviso ("3 pessoas querem servir").
+Para não lotar seu celular, você só é avisado das ofertas para cultos **dos próximos 7 dias**. Oferta para um culto mais distante não gera notificação na hora: o aviso chega quando o culto entra na semana, às 9h, se a vaga ainda estiver aberta. Ofertas feitas em sequência, mesmo em vários cultos, viram **uma** notificação ("Zenas Rita quer servir · 3 cultos"), e tocar nela abre o culto mais próximo. Nas 12 horas seguintes, novas ofertas para o mesmo culto só atualizam o aviso dele no sino ("3 pessoas querem servir").
 
 ### Pedido para entrar na equipe
 **Aprovar** (a pessoa recebe "Boas-vindas à equipe!") ou **Recusar**.

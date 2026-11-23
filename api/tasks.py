@@ -237,6 +237,98 @@ def lembretes_por_email():
     return enfileirados
 
 
+# Mais ofertas para o mesmo culto dentro deste tempo não tocam o celular do líder de novo:
+# só atualizam o aviso da caixa ("3 pessoas querem servir").
+JANELA_DE_OFERTAS = timedelta(hours=12)
+
+
+def ofertas_da_semana(lider_id):
+    """Ofertas ainda abertas, nas vagas das equipes do líder, para cultos dos próximos OFERTAS_LIDER_DIAS dias."""
+    from escala.services import ofertas_pendentes
+
+    return (
+        ofertas_pendentes()
+        .filter(escala__funcao__equipe__lideranca__usuario_id=lider_id,
+                escala__evento__data_inicio__lte=timezone.now() + timedelta(days=settings.OFERTAS_LIDER_DIAS))
+        .exclude(candidato_id=lider_id)
+        .distinct()
+    )
+
+
+def _mensagem_do_culto(ofertas):
+    """Uma pessoa (mesmo em várias vagas do culto): o nome e as funções. Várias: quantas pessoas."""
+    pessoas = {o.candidato_id for o in ofertas}
+    if len(pessoas) == 1:
+        return mensagens_push.lider_oferta(ofertas)
+    return mensagens_push.lider_ofertas(ofertas[0].escala.evento, len(pessoas))
+
+
+def avisar_ofertas(lider_id):
+    """Avisa o líder das ofertas dos cultos desta semana que ele ainda não viu, num push só.
+
+    Oferta para culto mais distante não avisa: o líder é avisado quando o culto entra na semana,
+    se a vaga ainda estiver aberta (avisar_ofertas_da_semana, todo dia). Cada culto avisado ganha
+    um aviso na caixa (tocar abre o culto). Culto com aviso nas últimas 12h não toca o celular de
+    novo: o aviso dele é atualizado ("3 pessoas querem servir") e volta a ficar não lido.
+    """
+    agora = timezone.now()
+    por_culto = {}
+    for oferta in ofertas_da_semana(lider_id).select_related('candidato', 'escala__evento', 'escala__funcao') \
+            .order_by('escala__evento__data_inicio', 'pk'):
+        por_culto.setdefault(oferta.escala.evento_id, []).append(oferta)
+    avisos = Aviso.objects.filter(usuario_id=lider_id, purpose=Notification.PURPOSE_LEADER_OFFER,
+                                  escala__evento_id__in=por_culto).order_by('-criado_em')
+    ultimo_aviso = {}
+    for aviso in avisos.select_related('escala'):
+        ultimo_aviso.setdefault(aviso.escala.evento_id, aviso)
+
+    novos = []
+    for evento_id, ofertas in por_culto.items():
+        aviso = ultimo_aviso.get(evento_id)
+        if aviso and aviso.criado_em >= max(o.data_candidatura for o in ofertas):
+            continue  # o líder já foi avisado depois da última oferta deste culto
+        if aviso and aviso.criado_em >= agora - JANELA_DE_OFERTAS:
+            aviso.titulo, aviso.corpo = _mensagem_do_culto(ofertas)
+            aviso.lido_em = None
+            aviso.save(update_fields=['titulo', 'corpo', 'lido_em'])
+            continue
+        novos.append(ofertas)
+    if not novos:
+        return 0
+
+    for ofertas in novos:
+        titulo, corpo = _mensagem_do_culto(ofertas)
+        Aviso.objects.create(usuario_id=lider_id, titulo=titulo[:120], corpo=corpo[:255], tipo='oferta_lider',
+                             purpose=Notification.PURPOSE_LEADER_OFFER, escala_id=ofertas[0].escala_id)
+    # Vários cultos: um push só, com o resumo; o toque abre o culto mais próximo
+    # ('oferta_lider' com escala abre a tela do culto no app).
+    titulo, corpo = (_mensagem_do_culto(novos[0]) if len(novos) == 1
+                     else mensagens_push.lider_ofertas_em_cultos([o for ofertas in novos for o in ofertas]))
+    notificar_push(lider_id, titulo, corpo, tipo='oferta_lider', purpose=Notification.PURPOSE_LEADER_OFFER,
+                   escala_id=novos[0][0].escala_id, guardar_aviso=False)
+    return len(novos)
+
+
+@shared_task
+def avisar_ofertas_ao_lider(lider_id, oferta_id):
+    """Oferta nova num culto desta semana: espera OFERTAS_LIDER_ESPERA e avisa o líder. Só a tarefa da
+    última oferta da sequência envia, para quem se oferece em vários cultos gerar um push só."""
+    if ofertas_da_semana(lider_id).filter(pk__gt=oferta_id).exists():
+        return 'aguardando'  # chegou outra oferta depois: a tarefa dela avisa tudo junto
+    return avisar_ofertas(lider_id)
+
+
+@shared_task
+def avisar_ofertas_da_semana():
+    """Todo dia: avisa os líderes das ofertas dos cultos que entraram na semana com a vaga ainda aberta."""
+    from equipe.models import Lideranca
+
+    total = 0
+    for lider_id in Lideranca.objects.values_list('usuario_id', flat=True).distinct():
+        total += avisar_ofertas(lider_id)
+    return total
+
+
 DIAS_DE_AVISOS = 60
 
 

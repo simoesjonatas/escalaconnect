@@ -111,38 +111,33 @@ def avisar_lider_candidatura(sender, instance, created, **kwargs):
         _avisar_lideres(instance.equipe, instance.usuario_id, mensagens_push.lider_candidatura(instance))
 
 
-# Várias pessoas se oferecendo para o mesmo culto não devem tocar o celular do líder a cada uma.
-JANELA_DE_OFERTAS = timedelta(hours=12)
-
-
 @receiver(post_save, sender=Rendimento)
 def avisar_lider_oferta(sender, instance, created, **kwargs):
-    """Primeira oferta de um culto: push na hora. As seguintes, por 12h, só atualizam o mesmo
-    aviso da caixa ("3 pessoas querem servir") e o deixam como não lido, sem novo push."""
+    """Oferta nova num culto desta semana: o aviso ao líder sai alguns minutos depois
+    (api.tasks.avisar_ofertas_ao_lider), para juntar num push só quem se oferece em vários cultos."""
     if not created or instance.aprovada:
         return
-    from api.models import Aviso
-    from escala.services import ofertas_pendentes
+    from django.conf import settings
 
-    evento = instance.escala.evento
+    # Culto depois desta semana: o líder é avisado quando ele entrar na semana (avisar_ofertas_da_semana).
+    if instance.escala.evento.data_inicio > timezone.now() + timedelta(days=settings.OFERTAS_LIDER_DIAS):
+        return
+
+    from api.tasks import avisar_ofertas_ao_lider
+    from escalaconnect import monitor_fila
+
     lideres = (
         Lideranca.objects.filter(equipe=instance.escala.equipe).exclude(usuario_id=instance.candidato_id)
         .values_list('usuario_id', flat=True).distinct()
     )
+
+    def agendar(lider_id):
+        try:
+            avisar_ofertas_ao_lider.apply_async(args=[lider_id, instance.pk], countdown=settings.OFERTAS_LIDER_ESPERA)
+        except Exception as erro:
+            monitor_fila.falhou_ao_enfileirar('Aviso de oferta ao líder', erro)
+        else:
+            monitor_fila.enfileirou()
+
     for lider_id in lideres:
-        recente = Aviso.objects.filter(
-            usuario_id=lider_id, purpose=Notification.PURPOSE_LEADER_OFFER, escala__evento=evento,
-            criado_em__gte=timezone.now() - JANELA_DE_OFERTAS,
-        ).first()
-        if recente is None:
-            notificar_push(
-                lider_id, *mensagens_push.lider_oferta(instance),
-                # 'oferta_lider' abre a tela do culto no app (quem se ofereceu e quem está disponível).
-                tipo='oferta_lider', purpose=Notification.PURPOSE_LEADER_OFFER, escala_id=instance.escala_id,
-            )
-            continue
-        quantas = ofertas_pendentes().filter(
-            escala__evento=evento, escala__funcao__equipe__lideranca__usuario_id=lider_id).distinct().count()
-        recente.titulo, recente.corpo = mensagens_push.lider_ofertas(evento, quantas)
-        recente.lido_em = None
-        recente.save(update_fields=['titulo', 'corpo', 'lido_em'])
+        transaction.on_commit(lambda lider_id=lider_id: agendar(lider_id))
