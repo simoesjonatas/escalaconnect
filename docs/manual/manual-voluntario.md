@@ -144,6 +144,8 @@ Mostra os cultos e eventos do mês, com destaque nos dias em que você serve.
 
 Permita as notificações quando o app pedir — é por elas que chegam os lembretes. Todos os avisos também ficam guardados no **sino** (Início).
 
+Sem as notificações do app, o pedido de confirmação chega por **e-mail** (3 dias antes e na véspera), enquanto você não confirmar.
+
 ### Se as notificações estiverem desativadas
 O app confere sozinho se o celular está bloqueando as notificações. Quando estão bloqueadas, o **Início** mostra o cartão **Notificações desativadas**:
 - **Ativar notificações:** o celular pergunta se pode enviar notificações. Toque em **Permitir**.

@@ -341,10 +341,23 @@ CONFIRMACAO_VESPERA_HORA = config('CONFIRMACAO_VESPERA_HORA', default=18, cast=i
 LEMBRETE_CORTE_HORA = config('LEMBRETE_CORTE_HORA', default=13, cast=int)
 LEMBRETE_VESPERA_HORA = config('LEMBRETE_VESPERA_HORA', default=20, cast=int)
 LEMBRETE_DIA_HORA = config('LEMBRETE_DIA_HORA', default=12, cast=int)
+# Lembretes por e-mail (api.tasks.lembretes_por_email) para quem não recebe push (sem o app ou com
+# as notificações desligadas) e ainda não confirmou: EMAIL_LEMBRETE_DIAS_ANTES dias antes, às
+# EMAIL_LEMBRETE_HORA, e na véspera às CONFIRMACAO_VESPERA_HORA. Só sai entre EMAIL_LEMBRETE_INICIO_HORA
+# e EMAIL_LEMBRETE_FIM_HORA (fora disso espera a manhã).
+EMAIL_LEMBRETE_ATIVO = config('EMAIL_LEMBRETE_ATIVO', default=True, cast=bool)
+EMAIL_LEMBRETE_DIAS_ANTES = config('EMAIL_LEMBRETE_DIAS_ANTES', default=3, cast=int)
+EMAIL_LEMBRETE_HORA = config('EMAIL_LEMBRETE_HORA', default=10, cast=int)
+EMAIL_LEMBRETE_INICIO_HORA = config('EMAIL_LEMBRETE_INICIO_HORA', default=7, cast=int)
+EMAIL_LEMBRETE_FIM_HORA = config('EMAIL_LEMBRETE_FIM_HORA', default=22, cast=int)
 CELERY_BEAT_SCHEDULE = {
     'lembretes-de-escala': {
         'task': 'api.tasks.lembretes_de_escala',
         'schedule': crontab(minute='*/10'),
+    },
+    'lembretes-por-email': {
+        'task': 'api.tasks.lembretes_por_email',
+        'schedule': crontab(minute='5-59/10'),
     },
     'limpar-avisos-antigos': {
         'task': 'api.tasks.limpar_avisos_antigos',

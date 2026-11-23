@@ -250,6 +250,7 @@ def enfileirou():
 # O que cada tarefa agendada faz, para a lista do beat. Sem entrada aqui, vale a docstring.
 DESCRICOES = {
     'api.tasks.lembretes_de_escala': 'Lembretes de escala pelo app (véspera, dia e última chamada)',
+    'api.tasks.lembretes_por_email': 'Lembretes por e-mail para quem não tem o app e não confirmou',
     'api.tasks.limpar_avisos_antigos': 'Apaga da caixa do app os avisos com mais de 60 dias',
     'api.tasks.aplicar_escalas_fixas': 'Preenche pela escala fixa os cultos que ficaram sem',
     'escalaconnect.batimento': 'Batimento do monitor da fila (prova que o beat e o worker estão de pé)',

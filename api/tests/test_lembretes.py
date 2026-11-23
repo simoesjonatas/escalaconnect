@@ -9,9 +9,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from api.models import Device
-from api.tasks import lembretes_de_escala
+from api.tasks import lembretes_de_escala, lembretes_por_email
 from equipe.models import Lideranca, MembrosEquipe
-from escala.models import Escala
+from escala.models import Desistencia, Escala
+from escalaconnect.tasks import enviar_email_confirmacao_task
 from escalaconnect.tasks_availability import disparar_pedido_disponibilidades
 from evento.models import Evento, Notification
 
@@ -201,3 +202,115 @@ class LembreteDeDisponibilidadeTests(PushTestCase):
         resp = self.client.post(self.url, {'ano': self.ano, 'mes': self.mes, 'canal': 'app'})
         self.assertEqual(resp.status_code, 403)
         self.post.assert_not_called()
+
+
+class LembretesPorEmailTests(PushTestCase):
+    """lembretes_por_email: quem não recebe push e não confirmou recebe o pedido dias antes e na véspera."""
+
+    def setUp(self):
+        super().setUp()
+        self.escala.delete()
+        self.sem_app = criar_usuario(username='joao', cpf='11144477735', first_name='João')
+
+    def escalar(self, inicio, usuario=None, **extra):
+        evento = Evento.objects.create(nome='Culto da noite', data_inicio=inicio, data_fim=inicio + timedelta(hours=2))
+        return Escala.objects.create(usuario=usuario or self.sem_app, funcao=self.funcao, evento=evento, **extra)
+
+    def rodar(self, agora):
+        """Roda a task com o relógio em `agora` e devolve os e-mails enviados nesta rodada."""
+        mail.outbox.clear()
+        with mock.patch('django.utils.timezone.now', return_value=agora):
+            lembretes_por_email()
+        return list(mail.outbox)
+
+    def test_dias_antes_e_vespera(self):
+        escala = self.escalar(local(25, 19, 30))
+        self.assertEqual(self.rodar(local(22, 9, 55)), [])
+        (email,) = self.rodar(local(22, 10, 5))
+        self.assertEqual(email.to, ['joao@example.com'])
+        self.assertEqual(email.subject, 'Confirme sua escala: Culto da noite (domingo, 25/10, 19:30)')
+        html = email.alternatives[0][0]
+        self.assertIn('Sua escala é domingo, 25/10, às 19:30, e você ainda não confirmou.', html)
+        self.assertIn(f'/{escala.evento_id}/{escala.pk}/confirmar/?t=', html)  # link de confirmação
+        self.assertIn('play.google.com', html)
+        self.assertIn('apps.apple.com', html)
+        self.assertEqual(self.rodar(local(22, 10, 15)), [])  # não repete
+        self.assertEqual(self.rodar(local(24, 17, 55)), [])
+        (email,) = self.rodar(local(24, 18, 5))
+        self.assertEqual(email.subject, 'Confirme sua escala: Culto da noite (amanhã, 19:30)')
+        self.assertEqual(self.rodar(local(25, 12, 5)), [])  # nada no próprio dia
+        self.assertEqual(
+            set(Notification.objects.filter(escala=escala, channel=Notification.CHANNEL_EMAIL, success_count=1)
+                .values_list('purpose', flat=True)),
+            {Notification.PURPOSE_CONFIRM_AHEAD, Notification.PURPOSE_CONFIRM_EVE},
+        )
+
+    def test_quem_confirmou_nao_recebe(self):
+        escala = self.escalar(local(25, 19, 30))
+        self.assertEqual(len(self.rodar(local(22, 10, 5))), 1)
+        escala.confirmada = True
+        escala.save()
+        self.assertEqual(self.rodar(local(24, 18, 5)), [])
+
+    def test_quem_tem_o_app_recebe_so_o_push(self):
+        self.escalar(local(25, 19, 30), usuario=self.user)
+        self.assertEqual(self.rodar(local(22, 10, 5)), [])
+        self.assertEqual(self.rodar(local(24, 18, 5)), [])
+
+    def test_app_com_notificacao_desligada_recebe_email(self):
+        Device.objects.create(usuario=self.sem_app, expo_token=OUTRO_TOKEN, plataforma='ios', ativo=False)
+        self.escalar(local(25, 19, 30))
+        self.assertEqual(len(self.rodar(local(22, 10, 5))), 1)
+
+    def test_escalado_em_cima_da_hora_recebe_um_so(self):
+        self.escalar(local(25, 19, 30))
+        (email,) = self.rodar(local(24, 19, 0))  # já passou dos dois horários: só o da véspera
+        self.assertIn('amanhã', email.subject)
+        self.assertEqual(self.rodar(local(25, 12, 5)), [])
+
+    def test_escalado_depois_do_primeiro_horario_nao_recebe_dois_seguidos(self):
+        self.escalar(local(25, 19, 30))
+        self.assertEqual(len(self.rodar(local(24, 9, 0))), 1)  # o de "dias antes", atrasado
+        self.assertEqual(self.rodar(local(24, 18, 5)), [])  # menos de 12h depois: segura o da véspera
+
+    def test_espera_o_horario_comercial(self):
+        self.escalar(local(25, 9, 45))
+        self.assertEqual(self.rodar(local(23, 23, 0)), [])
+        self.assertEqual(self.rodar(local(24, 6, 55)), [])
+        self.assertEqual(len(self.rodar(local(24, 7, 5))), 1)
+
+    def test_impedimento_ou_troca_a_espera_nao_recebe(self):
+        escala = self.escalar(local(25, 19, 30))
+        Desistencia.objects.create(escala=escala, usuario=self.sem_app, motivo='Viagem')
+        self.assertEqual(self.rodar(local(22, 10, 5)), [])
+
+    def test_sem_email_nao_gera_envio(self):
+        self.sem_app.email = ''
+        self.sem_app.save()
+        self.escalar(local(25, 19, 30))
+        self.assertEqual(self.rodar(local(22, 10, 5)), [])
+
+    def test_pedido_do_lider_recente_segura_o_automatico(self):
+        escala = self.escalar(local(25, 19, 30))
+        Notification.objects.create(escala=escala, usuario=self.sem_app, channel=Notification.CHANNEL_EMAIL,
+                                    purpose=Notification.PURPOSE_CONFIRM, success_count=1,
+                                    last_sent_at=local(22, 8, 0))
+        self.assertEqual(self.rodar(local(22, 10, 5)), [])
+        self.assertEqual(len(self.rodar(local(24, 18, 5))), 1)
+
+    def test_e_mail_dispensado_se_confirmou_enquanto_esperava_na_fila(self):
+        escala = self.escalar(local(25, 19, 30), confirmada=True)
+        with mock.patch('django.utils.timezone.now', return_value=local(22, 10, 5)):
+            resultado = enviar_email_confirmacao_task.delay(escala.pk, Notification.PURPOSE_CONFIRM_AHEAD).get()
+        self.assertEqual((resultado, mail.outbox), ('dispensado', []))
+
+    @override_settings(EMAIL_LEMBRETE_ATIVO=False)
+    def test_pode_ser_desligado(self):
+        self.escalar(local(25, 19, 30))
+        self.assertEqual(self.rodar(local(22, 10, 5)), [])
+
+    @override_settings(EMAIL_LEMBRETE_DIAS_ANTES=2, EMAIL_LEMBRETE_HORA=9)
+    def test_horarios_configuraveis(self):
+        self.escalar(local(25, 19, 30))
+        self.assertEqual(self.rodar(local(22, 10, 5)), [])
+        self.assertEqual(len(self.rodar(local(23, 9, 5))), 1)

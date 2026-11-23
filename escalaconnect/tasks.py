@@ -10,8 +10,25 @@ from evento.models import Notification, NotificationAttempt  # <- agora vem de e
 from escalaconnect.confirmacao import token_de_confirmacao
 
 # @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
+# Pedidos automáticos (api.tasks.lembretes_por_email) para quem não recebe push: vão com o convite
+# para baixar o app e não saem se a pessoa confirmou ou deixou a escala enquanto o e-mail esperava na fila.
+AUTOMATICOS = (Notification.PURPOSE_CONFIRM_AHEAD, Notification.PURPOSE_CONFIRM_EVE)
+
+
+def _dia(inicio):
+    """'hoje', 'amanhã' ou 'domingo, 29/11' (inicio já no fuso local)."""
+    dias = (inicio.date() - timezone.localdate()).days
+    if dias == 0:
+        return "hoje"
+    if dias == 1:
+        return "amanhã"
+    return formats.date_format(inicio, "l, d/m", use_l10n=True).lower()
+
+
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3, rate_limit="30/m")
-def enviar_email_confirmacao_task(self, escala_id: int):
+def enviar_email_confirmacao_task(self, escala_id: int, purpose: str = Notification.PURPOSE_CONFIRM,
+                                  usuario_id: int = None):
+    """E-mail pedindo para confirmar a escala: botão do líder (PURPOSE_CONFIRM/REMINDER) ou automático."""
     # carrega escala + relacionamentos
     escala = (
         Escala.objects
@@ -20,13 +37,16 @@ def enviar_email_confirmacao_task(self, escala_id: int):
     )
     usuario = escala.usuario
     evento = escala.evento
+    automatico = purpose in AUTOMATICOS
+    if automatico and (escala.confirmada or not usuario or (usuario_id and usuario.pk != usuario_id)):
+        return "dispensado"
 
     # 1) registro de acompanhamento da notificação (1 por combinação)
     notif, _ = Notification.objects.get_or_create(
         escala=escala,
         usuario=usuario,
         channel=Notification.CHANNEL_EMAIL,
-        purpose=Notification.PURPOSE_CONFIRM,
+        purpose=purpose,
         defaults={"last_status": "queued"},
     )
 
@@ -58,9 +78,17 @@ def enviar_email_confirmacao_task(self, escala_id: int):
         "equipe_nome": getattr(escala.funcao.equipe, "nome", None) if escala.funcao else None,
         "funcao_nome": getattr(escala.funcao, "nome", None),
         "confirm_url": confirm_url,
+        "chamada": "",
+        "sugerir_app": automatico,
+        "app_android_url": settings.APP_ANDROID_URL,
+        "app_ios_url": settings.APP_IOS_URL,
     }
 
     assunto = f"Confirmação de Escala: {evento.nome} - ESCALA CONNECT - PIBVP"
+    if automatico:
+        dia = _dia(inicio)
+        contexto["chamada"] = f"Sua escala é {dia}, às {evento_hora}, e você ainda não confirmou."
+        assunto = f"Confirme sua escala: {evento.nome} ({dia}, {evento_hora})"
     corpo_html = render_to_string("email/confirmacao_email.html", contexto)
     corpo_txt = f"{contexto['usuario_nome']}, confirme sua presença: {confirm_url}"
 

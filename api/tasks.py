@@ -167,6 +167,76 @@ def lembretes_de_escala():
     return enfileirados
 
 
+def _emails_da_escala(escala):
+    """[(momento, purpose)] dos e-mails de quem não recebe push e ainda não confirmou, em ordem."""
+    inicio = timezone.localtime(escala.evento.data_inicio)
+
+    def no_horario(dia, hora):
+        return timezone.make_aware(datetime.combine(dia, time(hora)))
+
+    return [
+        (no_horario(inicio.date() - timedelta(days=settings.EMAIL_LEMBRETE_DIAS_ANTES), settings.EMAIL_LEMBRETE_HORA),
+         Notification.PURPOSE_CONFIRM_AHEAD),
+        (no_horario(inicio.date() - timedelta(days=1), settings.CONFIRMACAO_VESPERA_HORA),
+         Notification.PURPOSE_CONFIRM_EVE),
+    ]
+
+
+# Um pedido de confirmação por e-mail (do líder ou automático) há menos que isto segura o próximo.
+EMAIL_INTERVALO_MINIMO = timedelta(hours=12)
+
+
+@shared_task
+def lembretes_por_email():
+    """Pede por e-mail a confirmação de quem não recebe push (sem o app ou com as notificações
+    desligadas): dias antes e na véspera (ver settings). Quem já confirmou não recebe nada.
+
+    Mesma regra do push: em cada escala só o pedido mais recente que já venceu, uma vez só.
+    Fora do horário comercial (EMAIL_LEMBRETE_INICIO_HORA a FIM_HORA) espera a próxima rodada.
+    Escala com impedimento ou troca à espera fica de fora: a pessoa já avisou que não vai.
+    """
+    from escalaconnect import monitor_fila
+    from escalaconnect.tasks import enviar_email_confirmacao_task
+
+    if not settings.EMAIL_LEMBRETE_ATIVO:
+        return 0
+    agora = timezone.now()
+    if not settings.EMAIL_LEMBRETE_INICIO_HORA <= timezone.localtime(agora).hour < settings.EMAIL_LEMBRETE_FIM_HORA:
+        return 0
+    com_push = Device.objects.filter(ativo=True).values('usuario_id')
+    escalas = list(
+        Escala.objects
+        .filter(usuario__isnull=False, confirmada=False, evento__data_inicio__gt=agora,
+                evento__data_inicio__lte=agora + timedelta(days=settings.EMAIL_LEMBRETE_DIAS_ANTES + 1))
+        .exclude(usuario__email='')
+        .exclude(usuario__email__isnull=True)
+        .exclude(usuario_id__in=com_push)
+        .select_related('evento')
+    )
+    emails = Notification.objects.filter(escala__in=escalas, channel=Notification.CHANNEL_EMAIL)
+    enviados = set(emails.filter(success_count__gt=0).values_list('escala_id', 'usuario_id', 'purpose'))
+    recentes = set(emails.filter(last_sent_at__gt=agora - EMAIL_INTERVALO_MINIMO).values_list('escala_id', 'usuario_id'))
+    enfileirados = 0
+    for escala in escalas:
+        vencidos = [purpose for momento, purpose in _emails_da_escala(escala) if momento <= agora]
+        if not vencidos:
+            continue
+        purpose = vencidos[-1]
+        chave = (escala.pk, escala.usuario_id)
+        if (*chave, purpose) in enviados or chave in recentes:
+            continue
+        if escala.has_impedimento() or escala.has_solicitacao_troca_aberta():
+            continue
+        try:
+            enviar_email_confirmacao_task.delay(escala.pk, purpose, usuario_id=escala.usuario_id)
+        except Exception as erro:
+            monitor_fila.falhou_ao_enfileirar('Lembrete por e-mail', erro)
+            break
+        monitor_fila.enfileirou()
+        enfileirados += 1
+    return enfileirados
+
+
 DIAS_DE_AVISOS = 60
 
 

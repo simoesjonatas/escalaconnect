@@ -11,6 +11,8 @@
     .highlight{color:#d10000;font-weight:bold;font-size:18px}
     .important{background:#f8f8f8;border:1px solid #ccc;padding:10px;margin-top:20px;text-align:left}
     .muted{color:#666;font-size:12px;margin-top:16px;word-break:break-all}
+    .app{background:#f0f7f0;border:1px solid #cfe3cf;padding:12px;margin-top:20px;border-radius:6px;font-size:14px}
+    .app a{color:#1a7f37;font-weight:bold}
   </style>
 </head>
 <body>
@@ -21,6 +23,7 @@
 
     <p>Olá {{ usuario_nome }},</p>
     <p>Obrigado por servir com a gente! 💛</p>
+    {% if chamada %}<p><strong>{{ chamada }}</strong></p>{% endif %}
 
     <div class="important">
       <p class="highlight">Você está escalado para: {{ evento_nome }}</p>
@@ -35,6 +38,14 @@
     <p>Por favor, confirme o quanto antes para organizarmos a escala.</p>
     <p>Com gratidão,</p>
     <p>Equipe PIBVP</p>
+
+    {% if sugerir_app %}
+    <div class="app">
+      <p><strong>Receba os lembretes no celular</strong><br>
+      Com o app Escala Connect você confirma com um toque. Entre com o mesmo usuário e senha do site.</p>
+      <p><a href="{{ app_android_url }}">Android (Google Play)</a> &nbsp;·&nbsp; <a href="{{ app_ios_url }}">iPhone (App Store)</a></p>
+    </div>
+    {% endif %}
 
     <p class="muted">Se o botão não funcionar, copie e cole esta URL no navegador: <br>{{ confirm_url }}</p>
   </div>

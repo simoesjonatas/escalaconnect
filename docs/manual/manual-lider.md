@@ -101,6 +101,8 @@ Além disso, o sistema lembra sozinho:
 - lembrete da escala (véspera às 20h para cultos de manhã; no dia às 12h para os demais);
 - 2 horas antes, quem ainda não confirmou.
 
+Quem não recebe notificação do app (não instalou ou desligou as notificações) e ainda não confirmou recebe o pedido por **e-mail**: 3 dias antes, às 10h, e na véspera, às 18h. O e-mail tem o botão de confirmar e o link para baixar o app.
+
 ---
 
 ## 6. Pendências
