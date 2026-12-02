@@ -20,7 +20,7 @@ from rest_framework.views import APIView
 from equipe import services as equipe_services
 from equipe.models import MembrosEquipe
 from escala import services as escala_services
-from disponivel.services import membros_com_disponibilidade, membros_sem_disponibilidade
+from disponivel.services import disponibilidade_da_equipe
 from escala.models import Desistencia, Escala, Rendimento, SolicitacaoTroca
 from escala.services import DIAS_DE_VAGAS
 from escala.utils import _ano_mes_local, usuarios_disponiveis_para_evento
@@ -398,7 +398,8 @@ def _proximo_mes():
 
 
 class DisponibilidadeDaEquipeView(LiderView):
-    """Quem da equipe ainda não marcou disponibilidade no mês (padrão: próximo mês, primeira equipe)."""
+    """Quem da equipe marcou disponibilidade, quer servir, está escalado ou falta no mês (padrão: próximo
+    mês, primeira equipe). Ver disponivel.services.disponibilidade_da_equipe."""
 
     def get(self, request):
         equipes = list(self.equipes().order_by('nome'))
@@ -416,28 +417,30 @@ class DisponibilidadeDaEquipeView(LiderView):
         equipe = next((e for e in equipes if e.pk == equipe_id), None)
         if equipe is None:
             raise Http404
-        faltantes = membros_sem_disponibilidade(equipe, ano, mes)
+        listas = disponibilidade_da_equipe(equipe, ano, mes)
         return Response({
             'equipes': EquipeSerializer(equipes, many=True).data,
             'equipe_id': equipe.pk,
             'ano': ano,
             'mes': mes,
-            'faltantes': PessoaSerializer(faltantes, many=True).data,
-            'marcaram': MarcouDisponibilidadeSerializer(
-                membros_com_disponibilidade(equipe, ano, mes), many=True).data,
+            # Só os faltantes recebem o pedido.
+            'faltantes': PessoaSerializer(listas['faltantes'], many=True).data,
+            **{lista: MarcouDisponibilidadeSerializer(listas[lista], many=True).data
+               for lista in ('marcaram', 'querem_servir', 'escalados')},
+            'so_outras_equipes': PessoaSerializer(listas['so_outras_equipes'], many=True).data,
             'membros': MembrosEquipe.objects.filter(equipe=equipe, aprovado=True, usuario__is_active=True).count(),
         })
 
 
 class PedirDisponibilidadeView(LiderView):
-    """Mesmo botão do site: pede a disponibilidade do mês a quem ainda não marcou (só app, ou e-mail e app)."""
+    """Mesmo botão do site: pede a disponibilidade do mês a quem falta (só app, ou e-mail e app)."""
 
     def post(self, request):
         dados = PedirDisponibilidadeSerializer(data=request.data)
         dados.is_valid(raise_exception=True)
         dados = dados.validated_data
         equipe = get_object_or_404(self.equipes(), pk=dados['equipe_id'])
-        faltantes = membros_sem_disponibilidade(equipe, dados['ano'], dados['mes']).count()
+        faltantes = len(disponibilidade_da_equipe(equipe, dados['ano'], dados['mes'])['faltantes'])
         if faltantes:
             disparar_pedido_disponibilidades.delay(
                 ano=dados['ano'], mes=dados['mes'], equipe_id=equipe.pk,

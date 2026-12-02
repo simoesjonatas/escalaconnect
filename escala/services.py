@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
-from equipe.models import MembrosEquipe
+from equipe.models import Equipe, MembrosEquipe
 from escalaconnect import mensagens_push
 from escalaconnect.push import notificar_push
 from escalaconnect.regras import RegraDeNegocio
@@ -245,7 +245,9 @@ def escolhas_da_pessoa(usuario, equipes):
     outros podem ocupá-la (`outros_querem`, `outros_disponiveis`, como em Buracos na escala).
     `culto_da_equipe`: as `equipes` têm função no culto (o líder pode abrir a tela dele).
 
-    `equipes`: as equipes do líder em que a pessoa é membro aprovado.
+    `equipes`: as equipes do líder em que a pessoa é membro aprovado. A disponibilidade só conta
+    para as equipes em que a pessoa escolheu servir (sem escolha = todas); vaga de equipe que ela
+    deixou de fora só aparece se ela se ofereceu.
     """
     from disponivel.models import Disponivel
     from evento.models import Evento
@@ -259,8 +261,6 @@ def escolhas_da_pessoa(usuario, equipes):
         .filter(data_inicio__gt=agora, data_inicio__lte=agora + timedelta(days=DIAS_DE_VAGAS))
         .filter(Q(equipe__isnull=True) | Q(equipe__in=equipes))
         .annotate(
-            tem_disponivel=Exists(Disponivel.objects.filter(
-                usuario=usuario, data_inicio__lte=OuterRef('data_inicio'), data_fim__gte=OuterRef('data_fim'))),
             tem_ocupado=Exists(Ocupado.objects.filter(
                 usuario=usuario, data_inicio__lt=OuterRef('data_fim'), data_fim__gt=OuterRef('data_inicio'))),
         )
@@ -269,6 +269,20 @@ def escolhas_da_pessoa(usuario, equipes):
     if not eventos:
         return []
     ids = [e.pk for e in eventos]
+    equipe_ids = set(Equipe.objects.filter(pk__in=[getattr(e, 'pk', e) for e in equipes]).values_list('pk', flat=True))
+    disponibilidades = list(
+        Disponivel.objects.filter(usuario=usuario, data_fim__gte=eventos[0].data_fim,
+                                  data_inicio__lte=eventos[-1].data_inicio)
+        .prefetch_related('equipes'))
+
+    def equipes_em_que_pode(evento):
+        """Equipes do líder para as quais a disponibilidade que cobre o evento vale."""
+        valem = set()
+        for disp in disponibilidades:
+            if disp.data_inicio <= evento.data_inicio and disp.data_fim >= evento.data_fim:
+                valem |= ({e.pk for e in disp.equipes.all()} or equipe_ids) & equipe_ids
+        return valem
+
     ofereceu = set(
         ofertas_pendentes().filter(candidato=usuario, escala__evento_id__in=ids).values_list('escala_id', flat=True))
     vagas = {}
@@ -284,20 +298,26 @@ def escolhas_da_pessoa(usuario, equipes):
     escalado_em = set(Escala.objects.filter(usuario=usuario, evento_id__in=ids).values_list('evento_id', flat=True))
     # Cultos em que as equipes têm alguma função: só neles a disponibilidade serve para escalar
     # (e a tela do culto abre para o líder).
-    com_funcoes = set(
-        Escala.objects.filter(funcao__equipe__in=equipes, evento_id__in=ids).values_list('evento_id', flat=True))
+    funcoes_no_evento = {}
+    for evento_id, equipe_id in (Escala.objects.filter(funcao__equipe__in=equipes, evento_id__in=ids)
+                                 .values_list('evento_id', 'funcao__equipe_id').distinct()):
+        funcoes_no_evento.setdefault(evento_id, set()).add(equipe_id)
     onde = onde_serve_no_evento((e, usuario.pk) for e in escalado_em)
 
     escolhas = []
     for evento in eventos:
-        disponivel = evento.tem_disponivel and not evento.tem_ocupado
+        pode_em = set() if evento.tem_ocupado else equipes_em_que_pode(evento)
+        disponivel = bool(pode_em)
         do_evento = sorted(vagas.get(evento.pk, []), key=lambda v: not v.se_ofereceu)
+        if disponivel:
+            do_evento = [v for v in do_evento if v.se_ofereceu or v.funcao.equipe_id in pode_em]
         se_ofereceu = any(v.se_ofereceu for v in do_evento)
-        if not ((disponivel and evento.pk in com_funcoes) or se_ofereceu or evento.pk in escalado_em):
+        tem_funcao = funcoes_no_evento.get(evento.pk, set())
+        if not ((tem_funcao & pode_em) or se_ofereceu or evento.pk in escalado_em):
             continue
         escolhas.append({
             'evento': evento,
-            'culto_da_equipe': evento.pk in com_funcoes,
+            'culto_da_equipe': bool(tem_funcao),
             'disponivel': disponivel,
             'ja_escalado_em': onde.get((evento.pk, usuario.pk)),
             'vagas': do_evento,
@@ -330,8 +350,8 @@ def com_dias_escolhidos(usuario_ids, equipes):
         return com_dias
     inicio, fim = min(e[0] for e in eventos), max(e[1] for e in eventos)
     disponiveis, ocupados = {}, {}
-    for uid, ini, fi in (Disponivel.objects.filter(usuario_id__in=usuario_ids - com_dias,
-                                                   data_fim__gte=inicio, data_inicio__lte=fim)
+    for uid, ini, fi in (Disponivel.objects.para_equipes(equipes)
+                         .filter(usuario_id__in=usuario_ids - com_dias, data_fim__gte=inicio, data_inicio__lte=fim)
                          .values_list('usuario_id', 'data_inicio', 'data_fim')):
         disponiveis.setdefault(uid, []).append((ini, fi))
     for uid, ini, fi in (Ocupado.objects.filter(usuario_id__in=disponiveis, data_fim__gt=inicio, data_inicio__lt=fim)

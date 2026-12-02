@@ -92,6 +92,20 @@
             </div>
             {% endfor %}
         </div>
+        {% if minhas_equipes|length > 1 %}
+        <div class="availability-teams" id="escolhaDeEquipes">
+            <input type="hidden" name="escolher_equipes" value="1">
+            <strong>Para quais equipes?</strong>
+            <span class="availability-teams-help">Desmarque as equipes em que você não quer ser escalado nesses eventos.</span>
+            <div class="availability-teams-list">
+                {% for equipe in minhas_equipes %}
+                <label class="availability-team-option">
+                    <input type="checkbox" name="equipe_ids" value="{{ equipe.pk }}" checked> {{ equipe.nome }}
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
         <div class="availability-submit-bar">
             <span><strong id="selectedCount">0</strong> evento(s) selecionado(s)</span>
             <button type="submit" class="btn btn-primary submit-btn" disabled>Registrar disponibilidades</button>
@@ -103,6 +117,20 @@
     document.addEventListener('DOMContentLoaded', () => {
     // ---- Seleção de eventos ----
     const selectedCount = document.getElementById('selectedCount');
+    // Lembra neste navegador as equipes escolhidas da última vez.
+    (function () {
+        const caixas = document.querySelectorAll('#escolhaDeEquipes input[name="equipe_ids"]');
+        if (!caixas.length) return;
+        const chave = 'equipes_disponibilidade_{{ request.user.pk }}';
+        try {
+            const salvas = JSON.parse(localStorage.getItem(chave) || 'null');
+            if (Array.isArray(salvas) && salvas.length) caixas.forEach(c => { c.checked = salvas.includes(c.value); });
+        } catch (e) {}
+        caixas.forEach(c => c.addEventListener('change', () => {
+            try { localStorage.setItem(chave, JSON.stringify([...caixas].filter(x => x.checked).map(x => x.value))); } catch (e) {}
+        }));
+    })();
+
     const submitBtn = document.querySelector('.submit-btn');
     const toggleVisibleBtn = document.getElementById('toggleVisibleEvents');
 
@@ -335,6 +363,19 @@
         margin: 2px 0 0;
         width: 100%;
     }
+    .availability-teams {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 18px;
+        padding: 12px 14px;
+        border: 1px solid var(--connect-border, #2a3342);
+        border-radius: 8px;
+        background: var(--connect-surface-2, #1b2230);
+    }
+    .availability-teams-help { color: var(--connect-muted, #9aa4ad); font-size: .9rem; }
+    .availability-teams-list { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+    .availability-team-option { margin: 0; font-weight: 600; cursor: pointer; }
     .availability-submit-bar {
         position: sticky;
         bottom: 0;

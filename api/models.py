@@ -45,3 +45,32 @@ class Aviso(models.Model):
 
     def __str__(self):
         return f"{self.usuario} - {self.titulo}"
+
+
+class Novidade(models.Model):
+    """O que mudou no app e no site, em linguagem simples ("Novidades" no app e no site).
+
+    Cadastrada pelo admin. `publico` separa o que só interessa a quem lidera.
+    """
+    PUBLICO_TODOS, PUBLICO_LIDERES = 'todos', 'lideres'
+    PUBLICOS = [(PUBLICO_TODOS, 'Todos'), (PUBLICO_LIDERES, 'Só líderes')]
+
+    titulo = models.CharField(max_length=120)
+    texto = models.TextField(help_text='Uma ou duas frases: o que mudou e onde encontrar.')
+    data = models.DateField(help_text='Dia em que a novidade chegou (ordena a lista).')
+    publico = models.CharField(max_length=10, choices=PUBLICOS, default=PUBLICO_TODOS)
+    publicada = models.BooleanField(default=True, help_text='Desmarque para esconder sem apagar.')
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-data', '-pk']
+
+    def __str__(self):
+        return f"{self.data:%d/%m/%Y} · {self.titulo}"
+
+
+class LeituraDeNovidades(models.Model):
+    """Até qual novidade a pessoa já viu: as mais novas aparecem como "novas" no app e no site."""
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='leitura_de_novidades')
+    ultima_vista = models.PositiveIntegerField(default=0, help_text='Maior id de Novidade já vista.')
+    atualizada_em = models.DateTimeField(auto_now=True)

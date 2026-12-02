@@ -48,8 +48,8 @@ Disponibilidades da Equipe {{ equipe.nome }}
     <div class="panel-heading">
       <div>
         <h4>Lembrete de disponibilidades</h4>
-        <p>Peça que a equipe informe disponibilidade para um mês específico. Só recebe quem ainda não informou
-           nenhuma no mês; a notificação do app chega a quem tem o aplicativo instalado, no máximo uma vez por dia.</p>
+        <p>Peça que a equipe informe disponibilidade para um mês específico. Só recebe quem, nesse mês, ainda não
+           informou nenhuma, não se ofereceu para vaga e não está escalado nesta equipe; a notificação do app chega a quem tem o aplicativo instalado, no máximo uma vez por dia.</p>
       </div>
     </div>
     <form method="POST" action="{% url 'lider_pedir_disponibilidades' equipe_id=equipe.pk %}" class="reminder-form">

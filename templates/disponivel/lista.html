@@ -78,6 +78,9 @@
                 <tr onclick="window.location.href='{% url 'detalhes_disponivel' disponivel.pk %}'">
                     <td>
                         <strong>{{ disponivel.evento.nome|default:'Disponibilidade avulsa' }}</strong>
+                        {% with equipes=disponivel.equipes.all %}{% if equipes %}
+                        <br><small class="text-muted">Só para: {% for e in equipes %}{{ e.nome }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>
+                        {% endif %}{% endwith %}
                     </td>
                     <td>{{ disponivel.data_inicio|date:"D, d/m/Y H:i" }}</td>
                     <td>{{ disponivel.data_fim|date:"D, d/m/Y H:i" }}</td>

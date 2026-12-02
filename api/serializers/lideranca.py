@@ -161,4 +161,7 @@ class EscolhaDaPessoaSerializer(serializers.Serializer):
 
 
 class MarcouDisponibilidadeSerializer(PessoaSerializer):
+    """Quantas datas marcou, vagas em que quer servir e escalas no mês, na equipe."""
     marcados = serializers.IntegerField()
+    ofertas = serializers.IntegerField()
+    escalas = serializers.IntegerField()

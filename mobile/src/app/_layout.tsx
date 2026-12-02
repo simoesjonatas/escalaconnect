@@ -173,6 +173,7 @@ function Telas({ estado }: { estado: EstadoDaSessao }) {
         <Stack.Screen name="lider/equipe/adicionar" options={{ title: 'Adicionar integrante' }} />
         <Stack.Screen name="vagas" options={{ title: 'Vagas em aberto' }} />
         <Stack.Screen name="avisos" options={{ title: 'Avisos' }} />
+        <Stack.Screen name="novidades" options={{ title: 'Novidades' }} />
       </Stack.Protected>
     </Stack>
   );

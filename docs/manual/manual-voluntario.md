@@ -105,11 +105,12 @@ A liderança escala principalmente quem marcou que está disponível. Por isso �
    - **Mês**
    - **Dias da semana** (pode escolher vários, ex.: só domingos)
    - **Culto** e **Equipe**
-3. Marque os eventos em que você pode servir (ou marque todos de uma vez) e salve.
+3. Está em mais de uma equipe? Em **Para quais equipes?**, desmarque as equipes em que você **não** quer ser escalado nesses eventos. O app guarda essa escolha para a próxima vez.
+4. Marque os eventos em que você pode servir (ou marque todos de uma vez) e salve.
 
 <p align="center"><img src="img/disponibilidade-registrar.png" width="260"></p>
 
-Na mesma aba você vê **Próximas disponibilidades** (pode **Excluir** alguma) e as **Vagas em que você se ofereceu**.
+Na mesma aba você vê **Próximas disponibilidades** (pode **Excluir** alguma) e as **Vagas em que você se ofereceu**. Quando a disponibilidade vale só para algumas equipes, aparece **"Só para: …"**. No site a escolha é a mesma, em **Minhas Disponibilidades → Registrar por evento**.
 
 Quando a liderança pedir, você recebe o aviso **"Quando você pode servir?"**. Toque nele para ir direto para a tela de disponibilidade.
 
@@ -186,6 +187,7 @@ Tocar no aviso abre a tela certa (a escala, a lista de escalas, a disponibilidad
 | **Entrar com Face ID / digital** | Opcional: pede o Face ID ou a digital ao abrir o app (depois de 5 minutos fora). Se falhar, dá para sair e entrar com a senha |
 | **Excluir minha conta** | Apaga seus dados pessoais e encerra a conta (veja abaixo) |
 | **Notificações** | Mostra se as notificações estão ativadas e ajuda a ativar (ou abre os ajustes do celular) |
+| **Novidades** | O que mudou no app e no site. O número mostra quantas você ainda não viu; uma novidade nova também aparece no Início ("O que há de novo") |
 | **Ver o tour do app** | Mostra de novo o passeio pelas abas |
 | **Verificar atualização** | Procura uma versão nova do app |
 | **Sair** | Desconecta a conta deste celular |

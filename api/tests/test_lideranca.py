@@ -826,6 +826,7 @@ class CultosDoLiderTests(LiderancaTestCase):
 class PedirDisponibilidadePeloAppTests(LiderancaTestCase):
     def setUp(self):
         super().setUp()
+        self.escala.delete()  # a da base é "agora + 3 dias": no fim do mês cairia no mês do pedido
         self.joao = criar_usuario(username='joao', cpf='11144477735', first_name='João')
         MembrosEquipe.objects.create(usuario=self.joao, equipe=self.equipe, aprovado=True)
         hoje = timezone.localdate()
@@ -840,7 +841,7 @@ class PedirDisponibilidadePeloAppTests(LiderancaTestCase):
         self.assertEqual((resp.data['equipe_id'], resp.data['ano'], resp.data['mes']), (self.equipe.pk, self.ano, self.mes))
         self.assertEqual([p['nome'] for p in resp.data['faltantes']], ['Maria Silva'])
         self.assertEqual(resp.data['membros'], 2)
-        self.assertEqual(resp.data['marcaram'], [{'id': self.joao.pk, 'nome': 'João', 'marcados': 1}])
+        self.assertEqual(resp.data['marcaram'], [{'id': self.joao.pk, 'nome': 'João', 'marcados': 1, 'ofertas': 0, 'escalas': 0}])
 
         with self.captureOnCommitCallbacks(execute=True):
             resp = self.client.post('/api/v1/lider/disponibilidade/pedir/', {
@@ -849,6 +850,58 @@ class PedirDisponibilidadePeloAppTests(LiderancaTestCase):
         self.assertEqual([(m['to'], m['title']) for m in self.mensagens()],
                          [(self.device.expo_token, 'Quando você pode servir?')])
         self.assertEqual(mail.outbox, [])
+
+    def vaga_no_mes(self, usuario=None, equipe=None):
+        funcao = Funcao.objects.create(nome='Outra', equipe=equipe or self.equipe)
+        return Escala.objects.create(funcao=funcao, evento=Evento.objects.get(nome='Culto do mês'), usuario=usuario)
+
+    def situacao(self):
+        dados = self.como(self.lider).get(f'/api/v1/lider/disponibilidade/?ano={self.ano}&mes={self.mes}').data
+        listas = {k: [p['nome'] for p in dados[k]]
+                  for k in ('marcaram', 'querem_servir', 'escalados', 'so_outras_equipes', 'faltantes')}
+        self.assertEqual(sum(map(len, listas.values())), dados['membros'])  # cada pessoa numa lista só
+        return listas, dados
+
+    def pedir(self):
+        self.post.reset_mock()
+        with self.captureOnCommitCallbacks(execute=True):
+            resp = self.como(self.lider).post('/api/v1/lider/disponibilidade/pedir/', {
+                'equipe_id': self.equipe.pk, 'ano': self.ano, 'mes': self.mes, 'canal': 'todos'}, format='json')
+        return resp.data['faltantes'], len(mail.outbox), len(self.mensagens())
+
+    def test_quem_quer_servir_aparece_e_nao_recebe_o_pedido(self):
+        Rendimento.objects.create(escala=self.vaga_no_mes(), candidato=self.user)
+        listas, dados = self.situacao()
+        self.assertEqual((listas['querem_servir'], listas['faltantes']), (['Maria Silva'], []))
+        self.assertEqual(dados['querem_servir'][0]['ofertas'], 1)
+        self.assertEqual(self.pedir(), (0, 0, 0))
+
+    def test_quem_marcou_e_se_ofereceu_fica_em_marcaram_com_as_duas_contagens(self):
+        Rendimento.objects.create(escala=self.vaga_no_mes(), candidato=self.joao)
+        listas, dados = self.situacao()
+        self.assertEqual((listas['marcaram'], listas['querem_servir']), (['João'], []))
+        self.assertEqual((dados['marcaram'][0]['marcados'], dados['marcaram'][0]['ofertas']), (1, 1))
+
+    def test_escalado_na_equipe_no_mes_nao_recebe_o_pedido(self):
+        self.vaga_no_mes(usuario=self.user)
+        listas, dados = self.situacao()
+        self.assertEqual((listas['escalados'], listas['faltantes']), (['Maria Silva'], []))
+        self.assertEqual(dados['escalados'][0]['escalas'], 1)
+        self.assertEqual(self.pedir(), (0, 0, 0))
+
+    def test_pedido_do_site_tambem_pula_quem_esta_escalado(self):
+        from escalaconnect.tasks_availability import disparar_pedido_disponibilidades
+        self.vaga_no_mes(usuario=self.user)
+        self.vaga_no_mes()  # vaga aberta (sem pessoa) não atrapalha a conta
+        resultado = disparar_pedido_disponibilidades(ano=self.ano, mes=self.mes, equipe_id=self.equipe.pk)
+        self.assertEqual((resultado['usuarios_faltantes'], mail.outbox), (0, []))
+
+    def test_escala_ou_oferta_em_outra_equipe_nao_conta(self):
+        outra = Equipe.objects.create(nome='Louvor')
+        self.vaga_no_mes(usuario=self.user, equipe=outra)
+        Rendimento.objects.create(escala=self.vaga_no_mes(equipe=outra), candidato=self.user)
+        self.assertEqual(self.situacao()[0]['faltantes'], ['Maria Silva'])
+        self.assertEqual(self.pedir(), (1, 1, 1))
 
     def test_equipe_de_outro_lider_e_voluntario(self):
         outra = Equipe.objects.create(nome='Louvor')

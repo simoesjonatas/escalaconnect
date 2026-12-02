@@ -20,7 +20,7 @@ def usuarios_disponiveis_para_evento(equipe, evento, excluir_escala_id=None):
     considerando:
       - membros aprovados da equipe,
       - sem 'Ocupado' sobrepondo,
-      - com 'Disponivel' cobrindo totalmente o intervalo,
+      - com 'Disponivel' cobrindo totalmente o intervalo e valendo para a equipe,
       - não já escalados neste mesmo evento.
     """
 
@@ -53,9 +53,11 @@ def usuarios_disponiveis_para_evento(equipe, evento, excluir_escala_id=None):
     if not candidatos_ids:
         return []
 
-    # Manter apenas quem está DISPONÍVEL cobrindo TODO o intervalo do evento
+    # Manter apenas quem está DISPONÍVEL cobrindo TODO o intervalo do evento, para esta equipe
+    # (disponibilidade sem equipe escolhida vale para todas).
     disponiveis_ids = list(
         Disponivel.objects
+        .para_equipe(equipe)
         .filter(
             usuario_id__in=candidatos_ids,
             data_inicio__lte=evento.data_inicio,

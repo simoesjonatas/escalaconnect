@@ -40,10 +40,12 @@ Na parte **Cultos** ficam as **Ferramentas**: disponibilidade da equipe, criar e
 
 **Liderança → Ferramentas → Disponibilidade da equipe**
 1. Escolha a **Equipe** e o **Mês**.
-2. Em **Marcaram** ficam as pessoas que já marcaram dias naquele mês, com quantas datas. Toque numa pessoa para ver **os dias que ela marcou** e escalar num deles (veja "Escalar pelos dias que a pessoa marcou", na seção 4).
-3. Em **Faltam marcar** ficam as que ainda não marcaram nada. Toque em **Pedir pelo app** (notificação) ou **Pedir pelo app e por e-mail**.
+2. Em **Marcaram ou querem servir** ficam as pessoas que marcaram disponibilidade no mês ou se ofereceram para vagas da equipe, com quantas datas e quantas ofertas. A **mãozinha** ao lado do nome é de quem se ofereceu. Toque numa pessoa para ver **os dias dela** e escalar num deles (veja "Escalar pelos dias que a pessoa marcou", na seção 4).
+3. Em **Já escalados** ficam as que só têm escala na equipe no mês.
+4. Em **Só para outras equipes** ficam as que marcaram dias no mês, mas escolheram não servir na sua equipe (quem está em várias equipes escolhe para quais a disponibilidade vale). Elas não aparecem como disponíveis para as suas vagas e não recebem o pedido.
+5. Em **Faltam marcar** ficam as demais: não marcaram, não se ofereceram e não estão escaladas na equipe no mês. Toque em **Pedir pelo app** (notificação) ou **Pedir pelo app e por e-mail**.
 
-Só quem ainda não marcou recebe o pedido.
+Só quem está em **Faltam marcar** recebe o pedido, pelo app ou pelo site.
 
 <p align="center"><img src="img/lider-pedir-disponibilidade.png" width="260"></p>
 
@@ -74,7 +76,7 @@ Para escolher **a pessoa primeiro** e depois o dia: abra a tela **Dias de Fulano
 Embaixo de cada culto aparecem as **vagas em aberto** das suas equipes. Cada vaga mostra quantas **outras** pessoas, além dela, podem ocupá-la, somando quem quer servir e quem está disponível ("+3 opções"), ou **Única opção**, quando só essa pessoa pode. **Ver culto** abre o culto inteiro. Toque numa vaga e confirme em **Escalar**. A pessoa recebe "Você foi escalado 🙌" e as outras ofertas para aquela vaga se encerram. Se o culto não tem vaga aberta, use **Ver culto** para trocar alguém que ainda não confirmou.
 
 Como chegar nessa tela:
-- **Ferramentas → Disponibilidade da equipe → Marcaram** → toque na pessoa;
+- **Ferramentas → Disponibilidade da equipe → Marcaram ou querem servir** → toque na pessoa;
 - **Ferramentas → Gerenciar equipe → Integrantes** → toque na pessoa;
 - na tela de uma vaga, toque em **Dias** ao lado do nome (aparece só para quem marcou disponibilidade ou se ofereceu para alguma vaga).
 

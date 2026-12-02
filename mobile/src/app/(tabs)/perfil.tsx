@@ -8,7 +8,7 @@ import { Alert, Linking, Platform, Switch, Text, View } from 'react-native';
 import { verificarAtualizacaoAgora } from '../../lib/atualizacoes';
 import { useAuth } from '../../lib/auth';
 import { useBiometria } from '../../lib/biometria';
-import { useAgenda } from '../../lib/hooks';
+import { useAgenda, useHome } from '../../lib/hooks';
 import { useNotificacoes } from '../../lib/push';
 import { useTema } from '../../lib/tema';
 import { useTour } from '../../lib/tour';
@@ -42,6 +42,7 @@ export default function Perfil() {
   const tour = useTour();
   const biometria = useBiometria();
   const notificacoes = useNotificacoes();
+  const novas = useHome().data?.novidades_nao_vistas ?? 0;
   const { cores } = useTema();
   if (!usuario) return null;
   const nome = usuario.nome_completo || usuario.username;
@@ -134,6 +135,27 @@ export default function Perfil() {
             }
           />
         )}
+        <ItemDeGrupo
+          icone="sparkles-outline"
+          titulo="Novidades"
+          aoTocar={() => router.push('/novidades')}
+          direita={
+            novas > 0 ? (
+              <View
+                style={{
+                  minWidth: 22,
+                  height: 22,
+                  paddingHorizontal: 6,
+                  borderRadius: 11,
+                  backgroundColor: cores.primaria,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{novas > 99 ? '99+' : novas}</Text>
+              </View>
+            ) : undefined
+          }
+        />
         <ItemDeGrupo icone="compass-outline" titulo="Ver o tour do app" aoTocar={tour.iniciar} />
         <ItemDeGrupo
           icone="refresh-outline"

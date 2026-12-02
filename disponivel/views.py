@@ -5,6 +5,7 @@ from .models import Disponivel
 from ocupado.models import Ocupado
 from django.contrib import messages
 from datetime import timedelta
+from equipe.models import Equipe
 from evento.models import Evento
 from django.utils import timezone
 from escalaconnect.regras import RegraDeNegocio
@@ -28,7 +29,7 @@ def lista_disponivel(request):
     if direction == 'desc':
         order_by = '-' + order_by
 
-    disponiveis = disponiveis.order_by(order_by)
+    disponiveis = disponiveis.order_by(order_by).prefetch_related('equipes')
     paginator = Paginator(disponiveis, 10)  # Mostrar 10 disponibilidades por página
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
@@ -118,14 +119,25 @@ def registrar_por_evento(request):
     return render(request, 'disponivel/registrar_por_evento.html', {
         'eventos': eventos_futuros,
         'equipes_eventos': equipes_eventos,
+        # Com 2+ equipes, a pessoa escolhe para quais a disponibilidade vale.
+        'minhas_equipes': Equipe.objects.filter(membros__usuario=request.user, membros__aprovado=True)
+                                        .distinct().order_by('nome'),
     })
 
 @login_required
 def processar_disponibilidade_evento(request):
     if request.method == 'POST':
         selected_event_ids = [i for i in request.POST.getlist('event_ids') if i.isdigit()]
+        equipe_ids = [int(i) for i in request.POST.getlist('equipe_ids') if i.isdigit()]
+        if request.POST.get('escolher_equipes') and not equipe_ids:
+            messages.error(request, "Escolha pelo menos uma equipe.")
+            return redirect('registrar_disponibilidade_evento')
         # Cria uma disponibilidade por evento visível que ainda não tenha registro.
-        criadas = disponibilidades.registrar_por_eventos(request.user, selected_event_ids)
+        try:
+            criadas = disponibilidades.registrar_por_eventos(request.user, selected_event_ids, equipe_ids)
+        except RegraDeNegocio as erro:
+            messages.error(request, str(erro))
+            return redirect('registrar_disponibilidade_evento')
         if criadas:
             messages.success(request, f"{criadas} disponibilidade(s) registrada(s) com sucesso.")
         return redirect('lista_disponivel') #certo

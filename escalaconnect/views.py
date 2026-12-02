@@ -133,3 +133,15 @@ def confirmar_presenca(request, evento_id, escala_id):
     except RegraDeNegocio as erro:
         (messages.info if erro.code == 'ja_confirmada' else messages.error)(request, str(erro))
     return HttpResponseRedirect(reverse("minhas_escalas"))
+
+@login_required
+def novidades_view(request):
+    """O que mudou no app e no site. Abrir a página marca tudo como visto."""
+    from api import novidades
+
+    ultima = novidades.ultima_vista(request.user)
+    lista = list(novidades.novidades_para(request.user))
+    for novidade in lista:
+        novidade.nova = novidade.pk > ultima
+    novidades.marcar_vistas(request.user)
+    return render(request, 'novidades.html', {'novidades': lista})

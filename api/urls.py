@@ -6,7 +6,7 @@ from ocupado.services import indisponibilidades
 
 from .views import (
     avisos, conta, devices, equipe_do_lider, equipes, escala_fixa, escalas, eventos, eventos_do_lider, lideranca,
-    periodos,
+    novidades, periodos,
 )
 from .views.auth import CadastroView, LoginView, LogoutAllView, LogoutView, RecuperarSenhaView
 from .views.conta import MeView, MetaView
@@ -36,6 +36,8 @@ urlpatterns = [
     path('auth/recuperar-senha/', RecuperarSenhaView.as_view(), name='api_recuperar_senha'),
 
     path('me/', MeView.as_view(), name='api_me'),
+    path('novidades/', novidades.NovidadesView.as_view(), name='api_novidades'),
+    path('novidades/vistas/', novidades.NovidadesVistasView.as_view(), name='api_novidades_vistas'),
     path('me/definir-senha/', conta.DefinirSenhaView.as_view(), name='api_definir_senha'),
     path('me/trocar-senha/', conta.TrocarSenhaView.as_view(), name='api_trocar_senha'),
     path('me/aceitar-termo/', conta.AceitarTermoView.as_view(), name='api_aceitar_termo'),

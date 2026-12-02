@@ -16,6 +16,7 @@
         <li><a href="{% url 'vagas_abertas' %}"><i class="fa fa-hand-holding-heart"></i> <span>Vagas em aberto</span></a></li>
         <li><a href="{% url 'minhas_equipes' %}"><i class="fa fa-user-group"></i> <span>Minhas Equipes</span></a></li>
         <li><a href="{% url 'lista_disponivel' %}"><i class="fa fa-check"></i> <span>Minhas Disponibilidades</span></a></li>
+        <li><a href="{% url 'novidades' %}"><i class="fa fa-star"></i> <span>Novidades</span>{% if novidades_nao_vistas %} <span class="menu-badge" title="{{ novidades_nao_vistas }} nova{{ novidades_nao_vistas|pluralize }}">{{ novidades_nao_vistas }}</span>{% endif %}</a></li>
 
         {% if request.user.is_leader or request.user.is_staff or request.user.is_superuser %}
         <li class="menu-section">Gestão</li>

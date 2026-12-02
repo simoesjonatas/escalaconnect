@@ -8,10 +8,10 @@ import { useAuth } from '../../lib/auth';
 import { hora } from '../../lib/datas';
 import { AvisoSemEquipe } from '../../lib/equipe-ui';
 import { CartaoDeEscala } from '../../lib/escala-ui';
-import { useAcaoDeEscala, useEscalas, useHome } from '../../lib/hooks';
+import { useAcaoDeEscala, useEscalas, useHome, useMarcarNovidadesVistas } from '../../lib/hooks';
 import { useNotificacoes } from '../../lib/push';
 import { useTema } from '../../lib/tema';
-import { Escala } from '../../lib/types';
+import { Escala, Home } from '../../lib/types';
 import { Botao, Cartao, Erro, Estado, Etiqueta, Logo, Suave, Subtitulo, Tela, Texto, Titulo } from '../../lib/ui';
 
 const PROXIMAS = 3;
@@ -75,6 +75,37 @@ function CartaoDeNotificacoes() {
   );
 }
 
+/** Novidade ainda não vista: abre a lista (que marca como vista) ou some no "x". */
+function CartaoDeNovidade({ home }: { home: Home }) {
+  const { cores } = useTema();
+  const marcar = useMarcarNovidadesVistas();
+  if (!home.novidade) return null;
+  const total = home.novidades_nao_vistas ?? 1;
+  return (
+    <Cartao style={{ borderColor: cores.primaria }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons name="sparkles-outline" size={22} color={cores.primaria} />
+        <Subtitulo style={{ flex: 1 }}>O que há de novo</Subtitulo>
+        <Pressable
+          onPress={() => marcar.mutate()}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Fechar as novidades">
+          <Ionicons name="close" size={22} color={cores.textoSuave} />
+        </Pressable>
+      </View>
+      <Texto>
+        {total > 3
+          ? `${total} novidades no app e no site`
+          : total > 1
+            ? `${home.novidade.titulo} e mais ${total - 1}`
+            : home.novidade.titulo}
+      </Texto>
+      <Botao titulo="Ver novidades" variante="secundario" aoTocar={() => router.push('/novidades')} />
+    </Cartao>
+  );
+}
+
 export default function Inicio() {
   const { usuario } = useAuth();
   const home = useHome();
@@ -112,6 +143,8 @@ export default function Inicio() {
           {semEquipe && <AvisoSemEquipe />}
 
           <CartaoDeNotificacoes />
+
+          <CartaoDeNovidade home={dados} />
 
           {deHoje.map((escala) => (
             <CartaoDeHoje key={escala.id} escala={escala} />

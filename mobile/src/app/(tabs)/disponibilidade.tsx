@@ -79,6 +79,7 @@ export default function Disponibilidades() {
         <Cartao key={item.id}>
           {!!item.evento && <Subtitulo>{item.evento}</Subtitulo>}
           <Texto>{periodo(item.data_inicio, item.data_fim)}</Texto>
+          {!!item.equipes?.length && <Suave>Só para: {item.equipes.map((e) => e.nome).join(', ')}</Suave>}
           <Pressable onPress={() => excluir(item)} hitSlop={8} accessibilityRole="button">
             <Suave style={{ color: cores.perigo }}>Excluir</Suave>
           </Pressable>

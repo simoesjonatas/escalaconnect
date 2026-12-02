@@ -19,18 +19,23 @@ class PeriodosView(APIView):
         # Registro de outro usuário é 404.
         return get_object_or_404(self.periodos.do_usuario(self.request.user).select_related('evento'), pk=pk)
 
+    def com_equipes(self, qs):
+        return qs.prefetch_related('equipes') if self.periodos.por_equipe else qs
+
 
 class PeriodoListView(PeriodosView):
     def get(self, request):
-        qs = self.periodos.futuros(request.user).select_related('evento').order_by('data_inicio')
+        qs = self.com_equipes(self.periodos.futuros(request.user).select_related('evento').order_by('data_inicio'))
         return Response(PeriodoSerializer(qs, many=True).data)
 
     def post(self, request):
         serializer = PeriodoSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        dados = serializer.validated_data
+        dados = dict(serializer.validated_data)
+        equipes = self.periodos.equipes_escolhidas(request.user, dados.pop('equipe_ids', None))
         self.periodos.validar(request.user, dados['data_inicio'], dados['data_fim'])
         periodo = self.periodos.modelo.objects.create(usuario=request.user, **dados)
+        self.periodos.definir_equipes(periodo, equipes)
         return Response(PeriodoSerializer(periodo).data, status=status.HTTP_201_CREATED)
 
 
@@ -39,10 +44,15 @@ class PeriodoDetailView(PeriodosView):
         periodo = self.get_periodo(pk)
         serializer = PeriodoSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        for campo, valor in serializer.validated_data.items():
+        dados = dict(serializer.validated_data)
+        mudar_equipes = 'equipe_ids' in dados
+        equipes = self.periodos.equipes_escolhidas(request.user, dados.pop('equipe_ids', None))
+        for campo, valor in dados.items():
             setattr(periodo, campo, valor)
         self.periodos.validar(request.user, periodo.data_inicio, periodo.data_fim)
         periodo.save()
+        if mudar_equipes:
+            self.periodos.definir_equipes(periodo, equipes)
         return Response(PeriodoSerializer(periodo).data)
 
     def delete(self, request, pk):
@@ -64,5 +74,6 @@ class PeriodoPorEventoView(PeriodosView):
     def post(self, request):
         serializer = PorEventoSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        criados = self.periodos.registrar_por_eventos(request.user, serializer.validated_data['evento_ids'])
+        dados = serializer.validated_data
+        criados = self.periodos.registrar_por_eventos(request.user, dados['evento_ids'], dados.get('equipe_ids'))
         return Response({'criados': criados})

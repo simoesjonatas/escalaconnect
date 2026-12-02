@@ -166,9 +166,10 @@ def disponibilidades_equipe(request, equipe_pk):
         aprovado=True,
     ).values_list("usuario_id", flat=True)
 
-    # Base queryset: disponibilidades futuras de membros aprovados da equipe.
+    # Base queryset: disponibilidades futuras de membros aprovados da equipe, que valem para ela.
     qs = (
         Disponivel.objects
+        .para_equipe(equipe)
         .select_related("usuario", "evento")
         .filter(usuario_id__in=membro_ids)
     )

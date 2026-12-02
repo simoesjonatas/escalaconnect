@@ -23,6 +23,7 @@ import {
   EventosEmMassa,
   Historico,
   Home,
+  Novidades,
   NovoEvento,
   OpcoesDeEventos,
   PedidoDePdf,
@@ -88,14 +89,18 @@ export const useEventosElegiveis = () =>
     queryFn: () => api<EventoComEquipe[]>('GET', '/disponibilidades/eventos/'),
   });
 
-export type MudancaDeDisponibilidade = { acao: 'por-evento'; evento_ids: number[] } | { acao: 'excluir'; id: number };
+export type MudancaDeDisponibilidade =
+  { acao: 'por-evento'; evento_ids: number[]; equipe_ids?: number[] } | { acao: 'excluir'; id: number };
 
 export function useMudarDisponibilidades() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (mudanca: MudancaDeDisponibilidade) =>
       mudanca.acao === 'por-evento'
-        ? api('POST', '/disponibilidades/por-evento/', { evento_ids: mudanca.evento_ids })
+        ? api('POST', '/disponibilidades/por-evento/', {
+            evento_ids: mudanca.evento_ids,
+            equipe_ids: mudanca.equipe_ids,
+          })
         : api('DELETE', `/disponibilidades/${mudanca.id}/`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['disponibilidades'] });
@@ -271,6 +276,23 @@ export function useMarcarAvisosLidos() {
   return useMutation({
     mutationFn: () => api<{ nao_lidos: number }>('POST', '/avisos/ler/'),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['home'] }),
+  });
+}
+
+// ── Novidades ──
+
+export const useNovidades = () =>
+  useQuery({ queryKey: ['novidades'], queryFn: () => api<Novidades>('GET', '/novidades/') });
+
+/** Tudo o que existe passa a contar como visto: some o cartão do Início e a marca do Perfil. */
+export function useMarcarNovidadesVistas() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<{ nao_vistas: number }>('POST', '/novidades/vistas/'),
+    onSuccess: () => {
+      queryClient.setQueryData<Home>(['home'], (home) => home && { ...home, novidades_nao_vistas: 0, novidade: null });
+      void queryClient.invalidateQueries({ queryKey: ['home'] });
+    },
   });
 }
 

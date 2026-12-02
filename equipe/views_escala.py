@@ -198,7 +198,7 @@ def escala_detail_equipe(request, equipe_pk, pk):
     # Usuários com disponibilidade para o evento
     usuarios_com_disponibilidade = [
         usuario for usuario in usuarios_sem_indisponibilidade
-        if Disponivel.objects.filter(
+        if Disponivel.objects.para_equipe(escala.funcao.equipe).filter(
             usuario=usuario,
             data_inicio__lte=evento_inicio,
             data_fim__gte=evento_fim
@@ -277,7 +277,7 @@ def lider_pedir_disponibilidades(request, equipe_id: int):
     so_app = request.POST.get("canal") == "app"
     canais = ["push"] if so_app else ["email", "push"]
 
-    # publica no worker: só enviará para quem AINDA NÃO cadastrou no mês
+    # publica no worker: só enviará para quem AINDA NÃO cadastrou, não se ofereceu e não está escalado no mês
     task_result = disparar_pedido_disponibilidades.delay(
         ano=ano,
         mes=mes,
@@ -301,7 +301,8 @@ def lider_pedir_disponibilidades(request, equipe_id: int):
     else:
         messages.success(
             request,
-            f"Lembretes enviados {por_onde} para {mes:02d}/{ano}, só a quem ainda não informou disponibilidade."
+            f"Lembretes enviados {por_onde} para {mes:02d}/{ano}, só a quem ainda não marcou, "
+            "não se ofereceu e não está escalado na equipe nesse mês."
         )
     return redirect("disponibilidades_equipe", equipe_pk=equipe_id)
 

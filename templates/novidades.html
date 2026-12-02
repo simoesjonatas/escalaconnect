@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Novidades{% endblock page_title %}
+
+{% block breadcrumb %}
+<ul class="app-breadcrumb breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'base_page' %}"><i class="fa fa-home fa-lg"></i></a></li>
+    <li class="breadcrumb-item">Novidades</li>
+</ul>
+{% endblock breadcrumb %}
+
+{% block content %}
+<style>
+    /* Cores do tema (claro e escuro) de static/css/theme.css */
+    .novidades-page .nv-item { padding: 14px 0; border-top: 1px solid var(--connect-border); }
+    .novidades-page .nv-item:first-of-type { border-top: 0; }
+    .novidades-page .nv-cabeca { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+    .novidades-page .nv-data { color: var(--connect-muted); font-size: .9rem; }
+    .novidades-page .nv-texto { margin: 4px 0 0; }
+    .novidades-page .nv-tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .75rem;
+        font-weight: 700; border: 1px solid currentColor; }
+    .novidades-page .nv-tag.nova { color: var(--connect-green); }
+    .novidades-page .nv-tag.lider { color: var(--connect-muted); }
+</style>
+
+<div class="container novidades-page">
+    <div class="tile">
+        <h3 class="mb-1">Novidades</h3>
+        <p class="nv-data mb-0">O que mudou no app e no site, da mais nova para a mais antiga.</p>
+    </div>
+    <div class="tile">
+        {% for novidade in novidades %}
+        <div class="nv-item">
+            <div class="nv-cabeca">
+                <strong>{{ novidade.titulo }}</strong>
+                {% if novidade.nova %}<span class="nv-tag nova">Nova</span>{% endif %}
+                {% if novidade.publico == 'lideres' %}<span class="nv-tag lider">Liderança</span>{% endif %}
+                <span class="nv-data">{{ novidade.data|date:"d/m/Y" }}</span>
+            </div>
+            <p class="nv-texto">{{ novidade.texto }}</p>
+        </div>
+        {% empty %}
+        <p class="text-muted mb-0">Nenhuma novidade por enquanto.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock content %}

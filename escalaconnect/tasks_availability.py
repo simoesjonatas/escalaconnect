@@ -20,6 +20,7 @@ from escala.models import Escala
 from equipe.models import Equipe
 from evento.models import Evento, Notification, NotificationAttempt
 from disponivel.models import Disponivel
+from disponivel.services import ids_que_nao_precisam_de_pedido
 from django.core.mail import EmailMultiAlternatives
 from django.db.models import Count
 
@@ -63,7 +64,8 @@ def disparar_pedido_disponibilidades(ano: int, mes: int, equipe_id: int | None =
     """
     Pede o cadastro de disponibilidades para o mês/ano, por e-mail e/ou push no app
     (`canais`). Só envia para usuários que AINDA NÃO registraram nenhuma
-    Disponibilidade para eventos dentro do mês informado.
+    Disponibilidade para eventos dentro do mês informado e, com equipe_id, que também não
+    se ofereceram para vagas dela nem estão escalados nela nesse mês.
 
     Se equipe_id for informado, limita o universo aos usuários que já serviram
     (têm Escala) nessa equipe em qualquer momento.
@@ -121,8 +123,8 @@ def disparar_pedido_disponibilidades(ano: int, mes: int, equipe_id: int | None =
         .distinct()
     )
 
-    # print("DEBUG eventos_mes:", list(eventos_mes))
-    # print("DEBUG usuarios_com_disp_ids:", list(usuarios_com_disp_ids))
+    if equipe_id:
+        usuarios_com_disp_ids = ids_que_nao_precisam_de_pedido(equipe_id, ano, mes)
 
     # Push para quem tem o app, mesmo sem e-mail cadastrado (no máximo 1 por dia).
     sem_disponibilidade = usuarios_qs.exclude(id__in=usuarios_com_disp_ids)

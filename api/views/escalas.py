@@ -13,6 +13,7 @@ from escalaconnect.services import pendencias_home
 
 from .avisos import nao_lidos
 from .lideranca import pode_liderar
+from .novidades import resumo_para_o_inicio
 from ..serializers.escala import EscalaSerializer, ImpedimentoSerializer
 from ..serializers.lideranca import VagaAbertaSerializer
 
@@ -58,6 +59,8 @@ class HomeView(APIView):
             # Vagas da equipe em que o voluntário ainda pode se oferecer.
             'vagas_abertas': sum(not v.me_ofereci for v in services.vagas_visiveis_para(request.user)),
             'pendencias_lider': total_pendencias_do_lider(request.user) if pode_liderar(request.user) else 0,
+            # Cartão "O que há de novo" (Perfil → Novidades); o app 1.1.0 ignora.
+            **resumo_para_o_inicio(request.user),
         })
 
 

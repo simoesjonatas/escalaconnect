@@ -140,6 +140,7 @@ class LembreteDeDisponibilidadeTests(PushTestCase):
 
     def setUp(self):
         super().setUp()
+        self.escala.delete()  # a da base é "agora + 3 dias": no fim do mês cairia no mês do pedido
         hoje = timezone.localdate()
         self.ano, self.mes = (hoje.year + 1, 1) if hoje.month == 12 else (hoje.year, hoje.month + 1)
         inicio = timezone.make_aware(timezone.datetime(self.ano, self.mes, 15, 19, 0))

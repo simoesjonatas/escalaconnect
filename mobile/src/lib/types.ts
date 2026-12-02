@@ -62,7 +62,23 @@ export type Home = {
   avisos_nao_lidos?: number;
   /** Impedimentos, trocas e candidaturas esperando o líder (0 para quem não lidera). */
   pendencias_lider?: number;
+  /** Novidades ainda não vistas e a mais nova delas (cartão "O que há de novo"). */
+  novidades_nao_vistas?: number;
+  novidade?: { id: number; titulo: string; data: string } | null;
 };
+
+/** O que mudou no app e no site (Perfil → Novidades). */
+export type Novidade = {
+  id: number;
+  titulo: string;
+  texto: string;
+  data: string;
+  so_lideres: boolean;
+  /** Ainda não vista. */
+  nova: boolean;
+};
+
+export type Novidades = { novidades: Novidade[]; nao_vistas: number };
 
 export type Disponibilidade = {
   id: number;
@@ -70,6 +86,8 @@ export type Disponibilidade = {
   data_fim: string;
   evento_id: number | null;
   evento: string | null;
+  /** Para quais equipes vale; vazio (ou servidor anterior) = todas. */
+  equipes?: Equipe[];
 };
 
 export type Equipe = { id: number; nome: string };
@@ -187,6 +205,9 @@ export type EscalaDoCulto = {
 
 export type DetalheDoCulto = { evento: EventoComEquipe; escalas: EscalaDoCulto[] };
 
+/** No mês e na equipe: datas marcadas, vagas em que quer servir e escalas. */
+export type RespostaDoMes = Pessoa & { marcados: number; ofertas?: number; escalas?: number };
+
 export type DisponibilidadeDaEquipe = {
   equipes: Equipe[];
   equipe_id: number | null;
@@ -194,7 +215,13 @@ export type DisponibilidadeDaEquipe = {
   mes: number | null;
   faltantes: Pessoa[];
   /** Quem marcou no mês e quantas datas (servidor anterior não manda). */
-  marcaram?: (Pessoa & { marcados: number })[];
+  marcaram?: RespostaDoMes[];
+  /** Sem disponibilidade para a equipe, mas se ofereceram em vagas dela no mês. */
+  querem_servir?: RespostaDoMes[];
+  /** Só estão escalados na equipe no mês: não recebem o pedido. */
+  escalados?: RespostaDoMes[];
+  /** Marcaram no mês só para outras equipes: não faltam e não recebem o pedido. */
+  so_outras_equipes?: Pessoa[];
   membros: number;
 };
 

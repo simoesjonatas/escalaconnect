@@ -8,6 +8,7 @@ import { mesPorExtenso } from '../../lib/datas';
 import { LinhaDeFiltro } from '../../lib/filtros';
 import { PedidoDeDisponibilidade, useDisponibilidadeDaEquipe, usePedirDisponibilidade } from '../../lib/hooks';
 import { useTema } from '../../lib/tema';
+import { RespostaDoMes } from '../../lib/types';
 import { Avatar, Botao, Cartao, Erro, Estado, Rotulo, Suave, Subtitulo, Tela, Texto } from '../../lib/ui';
 
 /** Este mês e os dois seguintes, no formato da API (ano e mês 1–12). */
@@ -27,7 +28,18 @@ function Progresso({ feito, total }: { feito: number; total: number }) {
   );
 }
 
-function Pessoa({ nome, detalhe, aoTocar }: { nome: string; detalhe?: string; aoTocar?: () => void }) {
+function Pessoa({
+  nome,
+  detalhe,
+  querServir,
+  aoTocar,
+}: {
+  nome: string;
+  detalhe?: string;
+  /** Se ofereceu para vaga da equipe: mostra a mãozinha ao lado do nome. */
+  querServir?: boolean;
+  aoTocar?: () => void;
+}) {
   const { cores } = useTema();
   return (
     <Pressable
@@ -36,16 +48,57 @@ function Pessoa({ nome, detalhe, aoTocar }: { nome: string; detalhe?: string; ao
       accessibilityRole={aoTocar ? 'button' : undefined}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.6 }]}>
       <Avatar nome={nome} />
-      <Texto style={{ flex: 1 }}>{nome}</Texto>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Texto style={{ flexShrink: 1 }}>{nome}</Texto>
+        {querServir && (
+          <Ionicons name="hand-left-outline" size={18} color={cores.confirmada} accessibilityLabel="Quer servir" />
+        )}
+      </View>
       {!!detalhe && <Suave>{detalhe}</Suave>}
       {aoTocar && <Ionicons name="chevron-forward" size={16} color={cores.textoSuave} />}
     </Pressable>
   );
 }
 
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/** Cartão com as pessoas de uma situação; com `detalhe`, tocar abre os dias da pessoa para escalar. */
+function Lista({
+  titulo,
+  texto,
+  pessoas,
+  detalhe,
+}: {
+  titulo: string;
+  texto: string;
+  pessoas?: RespostaDoMes[];
+  detalhe: (pessoa: RespostaDoMes) => string;
+}) {
+  if (!pessoas?.length) return null;
+  return (
+    <Cartao style={{ gap: 10 }}>
+      <View style={{ gap: 2 }}>
+        <Rotulo>
+          {titulo} ({pessoas.length})
+        </Rotulo>
+        <Suave>{texto}</Suave>
+      </View>
+      {pessoas.map((pessoa) => (
+        <Pessoa
+          key={pessoa.id}
+          nome={pessoa.nome}
+          detalhe={detalhe(pessoa)}
+          querServir={!!pessoa.ofertas}
+          aoTocar={() => router.push({ pathname: '/lider/pessoa/[id]', params: { id: pessoa.id } })}
+        />
+      ))}
+    </Cartao>
+  );
+}
+
 /**
- * Disponibilidade da equipe no mês: quem ainda não marcou (e o pedido, só app ou e-mail e app) e
- * quem marcou, que abre os dias da pessoa para escalar.
+ * Disponibilidade da equipe no mês: quem falta (e o pedido, só app ou e-mail e app) e quem marcou,
+ * quer servir ou já está escalado, que abre os dias da pessoa para escalar.
  */
 export default function PedirDisponibilidade() {
   const [equipe, setEquipe] = useState<number>();
@@ -60,7 +113,7 @@ export default function PedirDisponibilidade() {
     if (!dados?.equipe_id) return;
     const pedido = { equipe_id: dados.equipe_id, ano, mes: numeroDoMes, canal };
     const porOnde = canal === 'app' ? 'um aviso no app' : 'um aviso no app e um e-mail';
-    Alert.alert('Pedir disponibilidade', `Quem ainda não marcou ${nomeDoMes} recebe ${porOnde}.`, [
+    Alert.alert('Pedir disponibilidade', `Quem está em "Faltam marcar" em ${nomeDoMes} recebe ${porOnde}.`, [
       { text: 'Voltar', style: 'cancel' },
       {
         text: 'Enviar',
@@ -69,16 +122,18 @@ export default function PedirDisponibilidade() {
             onSuccess: ({ faltantes }) =>
               Alert.alert(
                 'Pedido enviado',
-                faltantes
-                  ? 'Quem ainda não marcou vai receber o pedido.'
-                  : 'Todos da equipe já marcaram disponibilidade.',
+                faltantes ? 'Quem está em "Faltam marcar" vai receber o pedido.' : 'Ninguém da equipe falta marcar.',
               ),
           }),
       },
     ]);
   }
 
-  const marcaram = dados ? dados.membros - dados.faltantes.length : 0;
+  const naoFaltam = dados ? dados.membros - dados.faltantes.length : 0;
+  // Marcou disponibilidade ou se ofereceu: uma lista só, por nome.
+  const responderam = [...(dados?.marcaram ?? []), ...(dados?.querem_servir ?? [])].sort((a, b) =>
+    a.nome.localeCompare(b.nome, 'pt-BR'),
+  );
 
   return (
     <Tela aoAtualizar={() => consulta.refetch()}>
@@ -97,19 +152,31 @@ export default function PedirDisponibilidade() {
       <Estado consulta={consulta} />
       {dados && (
         <>
-          {!!dados.marcaram?.length && (
+          <Lista
+            titulo="Marcaram ou querem servir"
+            texto="Toque na pessoa para ver os dias dela e escalar. A mãozinha é de quem se ofereceu para vagas da equipe."
+            pessoas={responderam}
+            detalhe={(p) =>
+              [p.marcados && plural(p.marcados, 'data', 'datas'), p.ofertas && plural(p.ofertas, 'oferta', 'ofertas')]
+                .filter(Boolean)
+                .join(' · ')
+            }
+          />
+          <Lista
+            titulo="Já escalados"
+            texto={`Já têm escala na equipe em ${nomeDoMes}. Não recebem o pedido.`}
+            pessoas={dados.escalados}
+            detalhe={(p) => plural(p.escalas ?? 0, 'escala', 'escalas')}
+          />
+
+          {!!dados.so_outras_equipes?.length && (
             <Cartao style={{ gap: 10 }}>
               <View style={{ gap: 2 }}>
-                <Rotulo>Marcaram ({dados.marcaram.length})</Rotulo>
-                <Suave>Toque na pessoa para ver os dias que ela marcou e escalar num deles.</Suave>
+                <Rotulo>Só para outras equipes ({dados.so_outras_equipes.length})</Rotulo>
+                <Suave>Marcaram disponibilidade em {nomeDoMes}, mas escolheram não servir nesta equipe.</Suave>
               </View>
-              {dados.marcaram.map((pessoa) => (
-                <Pessoa
-                  key={pessoa.id}
-                  nome={pessoa.nome}
-                  detalhe={pessoa.marcados === 1 ? '1 data' : `${pessoa.marcados} datas`}
-                  aoTocar={() => router.push({ pathname: '/lider/pessoa/[id]', params: { id: pessoa.id } })}
-                />
+              {dados.so_outras_equipes.map((pessoa) => (
+                <Pessoa key={pessoa.id} nome={pessoa.nome} />
               ))}
             </Cartao>
           )}
@@ -118,16 +185,16 @@ export default function PedirDisponibilidade() {
             <View style={{ gap: 4 }}>
               <Subtitulo>
                 {dados.faltantes.length === 0
-                  ? 'Todos já marcaram 🙌'
+                  ? 'Ninguém falta marcar 🙌'
                   : dados.faltantes.length === 1
                     ? '1 pessoa ainda não marcou'
                     : `${dados.faltantes.length} pessoas ainda não marcaram`}
               </Subtitulo>
               <Suave>
-                {marcaram} de {dados.membros} já marcaram disponibilidade em {nomeDoMes}
+                {naoFaltam} de {dados.membros} já marcaram, querem servir ou estão escalados em {nomeDoMes}
               </Suave>
             </View>
-            <Progresso feito={marcaram} total={dados.membros} />
+            <Progresso feito={naoFaltam} total={dados.membros} />
             {dados.faltantes.length > 0 && (
               <View style={{ gap: 10 }}>
                 <Rotulo>Faltam marcar</Rotulo>
@@ -141,7 +208,7 @@ export default function PedirDisponibilidade() {
           <Erro erro={pedir.error} />
           {dados.faltantes.length > 0 && (
             <View style={{ gap: 8 }}>
-              <Suave>Só quem ainda não marcou nada em {nomeDoMes} recebe o pedido.</Suave>
+              <Suave>Só quem está em "Faltam marcar" recebe o pedido.</Suave>
               <Botao
                 titulo="Pedir pelo app"
                 carregando={pedir.isPending && pedir.variables?.canal === 'app'}

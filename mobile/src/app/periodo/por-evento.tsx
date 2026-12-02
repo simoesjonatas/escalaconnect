@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import * as SecureStore from 'expo-secure-store';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useAuth } from '../../lib/auth';
 import { mesPorExtenso, periodo } from '../../lib/datas';
 import { CaixaDeFiltros, LinhaDeFiltro } from '../../lib/filtros';
-import { useEventosElegiveis, useMudarDisponibilidades } from '../../lib/hooks';
+import { useEquipes, useEventosElegiveis, useMudarDisponibilidades } from '../../lib/hooks';
 import { useTema } from '../../lib/tema';
 import { EventoComEquipe } from '../../lib/types';
 import { Botao, Cartao, Erro, Estado, Suave, Subtitulo, Tela, Texto } from '../../lib/ui';
@@ -50,6 +52,41 @@ function opcoesDe(
 /** "Equipe Recepção", sem repetir a palavra quando o nome já começa com "Equipe". */
 const nomeDaEquipe = (nome: string) => (/^equipe\b/i.test(nome) ? nome : `Equipe ${nome}`);
 
+const chaveDasEquipes = (usuarioId: number) => `equipes_disponibilidade_${usuarioId}`;
+
+/**
+ * Para quais equipes a disponibilidade vale (só quem está em 2+ equipes escolhe). Começa com a
+ * escolha da última vez, guardada no aparelho; sem nada guardado, todas.
+ */
+function useEscolhaDeEquipes() {
+  const usuarioId = useAuth().usuario?.id;
+  const minhas = useEquipes().data?.aprovadas ?? [];
+  const [escolhidas, setEscolhidas] = useState<number[] | null>(null);
+  const ids = minhas.map((e) => e.id).join(',');
+
+  useEffect(() => {
+    if (!usuarioId || !ids) return;
+    const todas = ids.split(',').map(Number);
+    SecureStore.getItemAsync(chaveDasEquipes(usuarioId))
+      .then((salvo) => {
+        const guardadas = (JSON.parse(salvo ?? '[]') as number[]).filter((id) => todas.includes(id));
+        setEscolhidas(guardadas.length ? guardadas : todas);
+      })
+      .catch(() => setEscolhidas(todas));
+  }, [usuarioId, ids]);
+
+  function alternar(id: number) {
+    const atual = escolhidas ?? [];
+    const novas = atual.includes(id) ? atual.filter((e) => e !== id) : [...atual, id];
+    setEscolhidas(novas);
+    if (usuarioId && novas.length) {
+      void SecureStore.setItemAsync(chaveDasEquipes(usuarioId), JSON.stringify(novas)).catch(() => {});
+    }
+  }
+
+  return { minhas, escolhidas: escolhidas ?? [], alternar, escolhe: minhas.length > 1 };
+}
+
 /** Uma opção só não filtra nada. */
 function Filtro(props: Parameters<typeof LinhaDeFiltro>[0]) {
   return props.opcoes.length <= 2 ? null : <LinhaDeFiltro {...props} />;
@@ -65,12 +102,20 @@ export default function PorEvento() {
   const [dias, setDias] = useState<string[]>([]);
   const [tipo, setTipo] = useState('todos');
   const [equipe, setEquipe] = useState('todos');
+  const equipes = useEscolhaDeEquipes();
+  const semEquipeEscolhida = equipes.escolhe && equipes.escolhidas.length === 0;
 
   const lista = eventos.data ?? [];
   const filtros = useMemo(() => {
     const ordemDosTipos = Object.keys(ROTULO_DO_TIPO);
     const tipos = opcoesDe(lista, tipoDoEvento, (e) => ROTULO_DO_TIPO[tipoDoEvento(e)], 'Todos os cultos');
-    tipos.sort((a, b) => (a.valor === 'todos' ? -1 : b.valor === 'todos' ? 1 : ordemDosTipos.indexOf(a.valor) - ordemDosTipos.indexOf(b.valor)));
+    tipos.sort((a, b) =>
+      a.valor === 'todos'
+        ? -1
+        : b.valor === 'todos'
+          ? 1
+          : ordemDosTipos.indexOf(a.valor) - ordemDosTipos.indexOf(b.valor),
+    );
     const presentes = [...new Set(lista.map(diaDoEvento))].sort();
     return {
       meses: opcoesDe(lista, chaveDoMes, (e) => mesPorExtenso(e.data_inicio), 'Todos os meses'),
@@ -122,6 +167,22 @@ export default function PorEvento() {
     <Tela aoAtualizar={() => eventos.refetch()}>
       <Texto>Marque os eventos dos próximos 60 dias em que você pode servir.</Texto>
       <Estado consulta={eventos} vazio={eventos.data?.length === 0 && 'Não há eventos novos para marcar.'} />
+
+      {lista.length > 0 && equipes.escolhe && (
+        <Cartao style={{ gap: 8 }}>
+          <LinhaDeFiltro
+            titulo="Para quais equipes?"
+            opcoes={equipes.minhas.map((e) => ({ valor: String(e.id), rotulo: e.nome }))}
+            ativas={equipes.escolhidas.map(String)}
+            aoEscolher={(valor) => equipes.alternar(Number(valor))}
+          />
+          <Suave style={{ color: semEquipeEscolhida ? cores.perigo : cores.textoSuave }}>
+            {semEquipeEscolhida
+              ? 'Escolha pelo menos uma equipe.'
+              : 'Desmarque as equipes em que você não quer ser escalado nesses eventos.'}
+          </Suave>
+        </Cartao>
+      )}
 
       {lista.length > 0 && (
         <>
@@ -189,10 +250,17 @@ export default function PorEvento() {
       {lista.length > 0 && (
         <Botao
           titulo={marcados.length ? `Salvar (${marcados.length})` : 'Salvar'}
-          desabilitado={marcados.length === 0}
+          desabilitado={marcados.length === 0 || semEquipeEscolhida}
           carregando={mudar.isPending}
           aoTocar={() =>
-            mudar.mutate({ acao: 'por-evento', evento_ids: marcados }, { onSuccess: () => router.back() })
+            mudar.mutate(
+              {
+                acao: 'por-evento',
+                evento_ids: marcados,
+                ...(equipes.escolhe && { equipe_ids: equipes.escolhidas }),
+              },
+              { onSuccess: () => router.back() },
+            )
           }
         />
       )}
