@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { isSameDay } from 'date-fns';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { diaEHora, diaPorExtenso, hora } from '../../lib/datas';
 import { LinhaDeColega, situacaoDaEscala } from '../../lib/escala-ui';
@@ -185,6 +185,22 @@ export default function DetalheDaEscala() {
             <LinhaDeColega key={i} colega={colega} />
           ))}
         </Grupo>
+      )}
+
+      {escala && (
+        // Todas as equipes e funções do culto (mesma tela do Calendário).
+        <Pressable
+          onPress={() => router.push({ pathname: '/evento/[id]', params: { id: escala.evento.id } })}
+          hitSlop={10}
+          accessibilityRole="link"
+          style={({ pressed }) => [
+            { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 6 },
+            pressed && { opacity: 0.6 },
+          ]}>
+          <Ionicons name="people-outline" size={16} color={cores.primaria} />
+          <Text style={{ color: cores.primaria, fontSize: 15, fontWeight: '600' }}>Ver a escala completa do culto</Text>
+          <Ionicons name="chevron-forward" size={14} color={cores.primaria} />
+        </Pressable>
       )}
     </Tela>
   );

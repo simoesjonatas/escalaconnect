@@ -70,7 +70,7 @@ Puxe a tela para baixo para atualizar.
 
 Na aba **Escalas** ficam todas as escalas em que você foi colocado. Use **Filtrar escalas** para ver só **A confirmar**, **Confirmadas** ou **Impedimento ou troca**.
 
-Toque numa escala para abrir os detalhes: data, horário, função, equipe e **quem serve com você**.
+Toque numa escala para abrir os detalhes: data, horário, função, equipe e **quem serve com você** (da sua equipe). Embaixo, **Ver a escala completa do culto** mostra todas as equipes, funções e pessoas escaladas naquele culto, e as vagas que ainda estão abertas.
 
 <p align="center"><img src="img/escalas.png" width="250"> <img src="img/escala-detalhe.png" width="250"></p>
 
