@@ -83,7 +83,7 @@ Como chegar nessa tela:
 No site: **Integrantes** da equipe → **Dias que marcou** (também no detalhe do integrante e no ícone de calendário ao lado de cada pessoa em "Disponíveis ainda não escalados", no Painel do Líder).
 
 ### Pela tela do culto
-**Liderança → Cultos** → toque no culto. Você vê cada função com quem está escalado, quem confirmou e as vagas. Toque numa vaga para escalar, ou numa pessoa que ainda não confirmou para **trocar por outra** (quem sai recebe o aviso "Mudança na sua escala").
+**Liderança → Cultos** → toque no culto. Você vê cada função das **suas equipes** com quem está escalado, quem confirmou e as vagas. Toque numa vaga para escalar, ou numa pessoa que ainda não confirmou para **trocar por outra** (quem sai recebe o aviso "Mudança na sua escala"). Para ver também as outras equipes do culto (só para consulta), toque em **Ver a escala completa do culto**, logo abaixo do resumo.
 
 No **Calendário**, ao tocar num dia, cada culto mostra o resumo da **sua equipe** (vagas em aberto, quem quer servir, quem falta confirmar) e o botão **Abrir o culto para escalar**.
 

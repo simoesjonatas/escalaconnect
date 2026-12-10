@@ -1,5 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { periodo } from '../../../lib/datas';
 import { CanalDoPedido, useCulto, usePedirConfirmacao } from '../../../lib/hooks';
@@ -73,6 +74,20 @@ export default function CultoDoLider() {
               {confirmadas} confirmada{confirmadas === 1 ? '' : 's'} · {faltam} a confirmar · {vagas} vaga{vagas === 1 ? '' : 's'}
             </Suave>
           </Cartao>
+
+          {/* Aqui só aparecem as equipes do líder; o link mostra todas as equipes do culto (tela do Calendário). */}
+          <Pressable
+            onPress={() => router.push({ pathname: '/evento/[id]', params: { id: dados.evento.id } })}
+            hitSlop={10}
+            accessibilityRole="link"
+            style={({ pressed }) => [
+              { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 6 },
+              pressed && { opacity: 0.6 },
+            ]}>
+            <Ionicons name="people-outline" size={16} color={cores.primaria} />
+            <Text style={{ color: cores.primaria, fontSize: 15, fontWeight: '600' }}>Ver a escala completa do culto</Text>
+            <Ionicons name="chevron-forward" size={14} color={cores.primaria} />
+          </Pressable>
 
           <Erro erro={pedir.error} />
           {faltam > 0 && (
