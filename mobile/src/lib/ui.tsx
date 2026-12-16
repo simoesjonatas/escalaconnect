@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ComponentProps, ReactNode, useRef, useState } from 'react';
+import { ComponentProps, ReactNode, useContext, useRef, useState } from 'react';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import {
   ActivityIndicator,
   Image,
@@ -41,6 +42,10 @@ export function Tela({
   const [puxando, setPuxando] = useState(false);
   const rolagem = useRef<ScrollView>(null);
   const [longe, setLonge] = useState(false);
+  // Nas telas sem a barra de abas, o fim da lista não pode ficar atrás da barra de navegação do Android
+  // (botões ◀ ● ■, o app desenha atrás dela) nem do indicador do iPhone. Nas abas, a barra de abas já
+  // ocupa esse espaço: lá a margem de baixo sobraria.
+  const dentroDasAbas = useContext(BottomTabBarHeightContext) !== undefined;
 
   async function atualizar() {
     setPuxando(true);
@@ -53,10 +58,12 @@ export function Tela({
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: cores.fundo }}
-      edges={comTopo ? ['top', 'left', 'right'] : ['left', 'right']}>
+      edges={[...(comTopo ? (['top'] as const) : []), 'left', 'right', ...(dentroDasAbas ? [] : (['bottom'] as const))]}>
       <ScrollView
         ref={rolagem}
-        contentContainerStyle={estilos.conteudo}
+        // Com o botão de voltar ao topo na tela, sobra espaço no fim para ele não cobrir o último botão
+        // (Salvar, Quero servir).
+        contentContainerStyle={[estilos.conteudo, longe && { paddingBottom: espaco.g + 48 + espaco.g }]}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={200}
         onScroll={(e) => setLonge(e.nativeEvent.contentOffset.y > ROLAGEM_PARA_BOTAO_TOPO)}
