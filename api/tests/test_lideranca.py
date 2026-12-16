@@ -247,6 +247,41 @@ class VagasTests(VagasTestCase):
             f'/api/v1/lider/vagas/{self.vaga.pk}/escalar/', {'usuario_id': self.sem_disp.pk}, format='json',
         ).status_code, 404)
 
+    def test_evento_ja_comecado_ainda_aceita_ate_terminar(self):
+        """Como a tela do culto: o líder completa a escala durante o evento (ex.: COPY DIÁRIA, 12h às 22h)."""
+        agora = timezone.now()
+        self.evento.data_inicio, self.evento.data_fim = agora - timedelta(hours=4), agora + timedelta(hours=6)
+        self.evento.save()
+        self.autenticar(self.lider)
+        self.assertEqual(self.client.get(f'/api/v1/lider/vagas/{self.vaga.pk}/').status_code, 200)
+        self.assertIn(self.vaga.pk, [v['id'] for v in self.client.get('/api/v1/lider/vagas/').data])
+        oferta = Rendimento.objects.create(escala=self.vaga, candidato=self.sem_disp, aprovada=False)
+        with self.captureOnCommitCallbacks(execute=True):
+            resp = self.client.post(f'/api/v1/lider/ofertas/{oferta.pk}/aprovar/')
+        self.assertEqual(resp.status_code, 204)
+        self.vaga.refresh_from_db()
+        self.assertEqual(self.vaga.usuario, self.sem_disp)
+
+        # Depois que o evento termina, não.
+        self.vaga.usuario = None
+        self.vaga.save()
+        self.evento.data_fim = agora - timedelta(minutes=1)
+        self.evento.save()
+        self.assertEqual(self.client.get(f'/api/v1/lider/vagas/{self.vaga.pk}/').status_code, 404)
+        resp = self.client.post(
+            f'/api/v1/lider/vagas/{self.vaga.pk}/escalar/', {'usuario_id': self.disponivel.pk}, format='json')
+        self.assertEqual(resp.status_code, 404)
+
+    def test_escalar_em_evento_comecado_pelo_detalhe(self):
+        agora = timezone.now()
+        self.evento.data_inicio, self.evento.data_fim = agora - timedelta(hours=1), agora + timedelta(hours=1)
+        self.evento.save()
+        resp = self.como(self.lider).post(
+            f'/api/v1/lider/vagas/{self.vaga.pk}/escalar/', {'usuario_id': self.disponivel.pk}, format='json')
+        self.assertEqual(resp.status_code, 204)
+        self.vaga.refresh_from_db()
+        self.assertEqual(self.vaga.usuario, self.disponivel)
+
     def test_fila_fora_do_ar_nao_derruba_a_acao(self):
         """O push sai depois do commit; se o Redis estiver fora, escalar continua respondendo certo."""
         from unittest import mock

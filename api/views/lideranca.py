@@ -101,7 +101,7 @@ class OfertaView(LiderView):
 
     def post(self, request, pk, acao):
         oferta = get_object_or_404(
-            escala_services.ofertas_pendentes().select_related('escala__evento', 'escala__funcao', 'candidato'),
+            escala_services.ofertas_pendentes(ate_o_fim=True).select_related('escala__evento', 'escala__funcao', 'candidato'),
             pk=pk, escala__funcao__equipe__in=self.equipes(),
         )
         if acao == 'aprovar':
@@ -123,11 +123,13 @@ class CandidaturaView(LiderView):
 
 
 def _escalas_proximas(equipes):
+    """Escalas dos eventos que ainda não terminaram (mesmo critério da tela do culto): o líder
+    escala ou substitui até o fim do evento."""
     agora = timezone.now()
     return (
         Escala.objects
         .filter(funcao__equipe__in=equipes,
-                evento__data_inicio__gt=agora, evento__data_inicio__lte=agora + timedelta(days=DIAS_DE_VAGAS))
+                evento__data_fim__gt=agora, evento__data_inicio__lte=agora + timedelta(days=DIAS_DE_VAGAS))
         .select_related('evento', 'funcao__equipe', 'usuario')
         # Quantas pessoas se ofereceram para a vaga e ainda esperam a decisão do líder.
         .annotate(ofertas=Count('rendimento', filter=Q(rendimento__aprovada=False)))

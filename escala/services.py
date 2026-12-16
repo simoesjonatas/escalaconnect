@@ -194,14 +194,17 @@ def onde_serve_no_evento(pares):
 
 
 def escalar_em_vaga(escala, usuario, mesmo_evento=False):
-    """Coloca um membro aprovado da equipe numa vaga em aberto de evento futuro.
+    """Coloca um membro aprovado da equipe numa vaga em aberto de evento que ainda não terminou.
+
+    Evento já começado ainda aceita: o líder completa a escala durante o culto (ou num evento
+    longo, como a COPY DIÁRIA das 12h às 22h), como mostra a tela do culto.
 
     Quem já serve em outra função do mesmo evento só entra com `mesmo_evento` (o líder viu o
     aviso e confirmou, como no site). O aviso "Você foi escalado" e o encerramento das ofertas
     saem pelos signals de Escala (api/signals.py).
     """
-    if escala.evento.data_inicio <= timezone.now():
-        raise RegraDeNegocio("O evento já começou.", code='evento_iniciado')
+    if escala.evento.data_fim <= timezone.now():
+        raise RegraDeNegocio("O evento já terminou.", code='evento_encerrado')
     if escala.usuario_id:
         raise RegraDeNegocio("Esta vaga já foi preenchida.", code='vaga_ocupada')
     if not MembrosEquipe.objects.filter(usuario=usuario, equipe=escala.equipe, aprovado=True).exists():
@@ -401,10 +404,14 @@ def ofertas_do_voluntario(usuario):
     return [v for v in vagas_visiveis_para(usuario) if v.me_ofereci]
 
 
-def ofertas_pendentes():
-    """Ofertas que ainda valem: não aprovadas, de vaga ainda aberta em evento futuro."""
-    return Rendimento.objects.filter(
-        aprovada=False, escala__usuario__isnull=True, escala__evento__data_inicio__gt=timezone.now())
+def ofertas_pendentes(ate_o_fim=False):
+    """Ofertas que ainda valem: não aprovadas, de vaga ainda aberta em evento futuro.
+
+    `ate_o_fim`: inclui evento já começado que ainda não terminou (o líder pode aprovar durante o culto).
+    """
+    agora = timezone.now()
+    evento = {'escala__evento__data_fim__gt': agora} if ate_o_fim else {'escala__evento__data_inicio__gt': agora}
+    return Rendimento.objects.filter(aprovada=False, escala__usuario__isnull=True, **evento)
 
 
 def oferecer_para_vaga(escala, usuario):
