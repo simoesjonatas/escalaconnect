@@ -15,7 +15,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mensagemDeErro } from './api';
 import { espaco, useTema } from './tema';
@@ -46,6 +46,9 @@ export function Tela({
   // (botões ◀ ● ■, o app desenha atrás dela) nem do indicador do iPhone. Nas abas, a barra de abas já
   // ocupa esse espaço: lá a margem de baixo sobraria.
   const dentroDasAbas = useContext(BottomTabBarHeightContext) !== undefined;
+  // O botão de voltar ao topo é absoluto: não respeita a margem da área segura, sobe por conta própria.
+  const { bottom: barraDoSistema } = useSafeAreaInsets();
+  const margemDeBaixo = dentroDasAbas ? 0 : barraDoSistema;
 
   async function atualizar() {
     setPuxando(true);
@@ -82,7 +85,7 @@ export function Tela({
           accessibilityLabel="Voltar ao topo"
           style={({ pressed }) => [
             estilos.botaoTopo,
-            { backgroundColor: cores.primaria },
+            { backgroundColor: cores.primaria, bottom: espaco.g + margemDeBaixo },
             pressed && { opacity: 0.8 },
           ]}>
           <Ionicons name="arrow-up" size={22} color={cores.sobrePrimaria} />
