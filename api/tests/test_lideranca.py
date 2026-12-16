@@ -911,3 +911,81 @@ class PedirDisponibilidadePeloAppTests(LiderancaTestCase):
         self.assertEqual(self.client.get(f'/api/v1/lider/disponibilidade/?equipe={outra.pk}').status_code, 404)
         self.assertEqual(self.como(self.user).get('/api/v1/lider/disponibilidade/').status_code, 403)
         self.post.assert_not_called()
+
+
+class VagasPertoDoCultoTests(LiderancaTestCase):
+    """O líder é lembrado das vagas ainda abertas 5 dias, 3 dias e 1 dia (véspera) antes do culto."""
+
+    def setUp(self):
+        super().setUp()
+        self.domingo = self.culto('Culto de Domingo', 15, 9, 45)  # dom 15/12/2030
+        self.vaga = Escala.objects.create(funcao=self.funcao, evento=self.domingo)
+
+    def culto(self, nome, dia, hora, minuto=0):
+        inicio = timezone.make_aware(datetime(2030, 12, dia, hora, minuto))
+        return Evento.objects.create(nome=nome, data_inicio=inicio, data_fim=inicio + timedelta(hours=2))
+
+    def rodar(self, dia, hora=10):
+        """Roda a tarefa diária como se fosse `dia`/12/2030 às `hora`; devolve os pushes do líder."""
+        from unittest import mock
+
+        from api.tasks import avisar_vagas_aos_lideres
+        self.post.reset_mock()
+        agora = timezone.make_aware(datetime(2030, 12, dia, hora, 0))
+        with mock.patch('django.utils.timezone.now', return_value=agora), \
+                self.captureOnCommitCallbacks(execute=True):
+            avisar_vagas_aos_lideres()
+        return self.enviadas_para(TOKEN_LIDER)
+
+    def avisos(self):
+        from api.models import Aviso
+        return list(Aviso.objects.filter(usuario=self.lider, purpose='vaga_lider').order_by('escala__evento__data_inicio'))
+
+    def test_lembra_5_dias_3_dias_e_vespera(self):
+        self.assertEqual(self.rodar(10), [('1 vaga aberta no dom 15/12', 'Culto de Domingo · 09:45 · Porta')])
+        self.assertEqual(self.rodar(11), [])  # 4 dias antes: nada
+        self.assertEqual(len(self.rodar(12)), 1)  # 3 dias antes
+        self.assertEqual(self.rodar(13), [])
+        self.assertEqual(self.rodar(14), [('1 vaga aberta amanhã', 'Culto de Domingo · 09:45 · Porta')])
+        self.assertEqual(self.rodar(15, hora=8), [])  # no dia, não
+        self.assertEqual(len(self.avisos()), 3)
+        # Tocar abre a tela do culto (o app das lojas já sabe abrir).
+        self.rodar(14)
+        self.assertEqual(self.avisos()[-1].tipo, 'oferta_lider')
+
+    def test_nao_repete_no_mesmo_dia(self):
+        self.assertEqual(len(self.rodar(10)), 1)
+        self.assertEqual(self.rodar(10, hora=15), [])
+
+    def test_vaga_preenchida_nao_lembra(self):
+        self.vaga.usuario = self.user
+        self.vaga.save()
+        self.post.reset_mock()
+        self.assertEqual(self.rodar(10), [])
+
+    def test_so_o_lider_a_equipe_nao_e_chamada(self):
+        self.rodar(10)
+        self.assertEqual(self.enviadas_para(self.device.expo_token), [])  # Maria é da equipe, tem o app e não recebe nada
+
+    def test_varios_cultos_num_push_so_e_cita_quem_quer_servir(self):
+        quarta = self.culto('Culto de Quarta', 11, 19, 30)  # véspera no dia 10, junto com os 5 dias do domingo
+        Escala.objects.create(funcao=self.funcao, evento=quarta)
+        Escala.objects.create(funcao=Funcao.objects.create(nome='Som', equipe=self.equipe), evento=quarta)
+        Escala.objects.create(funcao=Funcao.objects.create(nome='Vocal', equipe=Equipe.objects.create(nome='Louvor')),
+                              evento=quarta)  # equipe que ela não lidera: fora
+        Rendimento.objects.create(escala=self.vaga, candidato=self.user, aprovada=False)
+
+        self.assertEqual(self.rodar(10), [('Vagas abertas em 2 cultos', '3 vagas · amanhã e dom 15/12 · 1 quer servir')])
+        (push,) = [m for m in self.mensagens() if m['to'] == TOKEN_LIDER]
+        self.assertEqual(push['data']['tipo'], 'oferta_lider')
+        self.assertEqual(push['data']['evento_id'], quarta.pk)  # abre o culto mais próximo
+        # Na caixa, um aviso por culto.
+        self.assertEqual([(a.titulo, a.corpo) for a in self.avisos()], [
+            ('2 vagas abertas amanhã', 'Culto de Quarta · 19:30 · Porta e Som'),
+            ('1 vaga aberta no dom 15/12', 'Culto de Domingo · 09:45 · Porta · 1 quer servir'),
+        ])
+
+    def test_desligado_nas_configuracoes(self):
+        from django.test import override_settings
+        with override_settings(VAGAS_LIDER_ATIVO=False):
+            self.assertEqual(self.rodar(10), [])

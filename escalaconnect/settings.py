@@ -357,6 +357,12 @@ OFERTAS_LIDER_ESPERA = config('OFERTAS_LIDER_ESPERA', default=180, cast=int)
 # Só ofertas para cultos dos próximos OFERTAS_LIDER_DIAS dias avisam o líder; as dos cultos mais
 # distantes avisam quando o culto entra nesse prazo, se a vaga ainda estiver aberta (todo dia às 9h).
 OFERTAS_LIDER_DIAS = config('OFERTAS_LIDER_DIAS', default=7, cast=int)
+# Vagas ainda abertas perto do culto (api.tasks.avisar_vagas_aos_lideres): o líder da equipe recebe
+# um push por dia, às VAGAS_LIDER_HORA, juntando os cultos que estão a VAGAS_LIDER_DIAS dias
+# (1 = véspera). Só o líder: a equipe não é chamada.
+VAGAS_LIDER_ATIVO = config('VAGAS_LIDER_ATIVO', default=True, cast=bool)
+VAGAS_LIDER_DIAS = config('VAGAS_LIDER_DIAS', default='5,3,1', cast=lambda v: sorted({int(d) for d in v.split(',') if d.strip()}))
+VAGAS_LIDER_HORA = config('VAGAS_LIDER_HORA', default=10, cast=int)
 CELERY_BEAT_SCHEDULE = {
     'lembretes-de-escala': {
         'task': 'api.tasks.lembretes_de_escala',
@@ -365,6 +371,10 @@ CELERY_BEAT_SCHEDULE = {
     'ofertas-da-semana': {
         'task': 'api.tasks.avisar_ofertas_da_semana',
         'schedule': crontab(hour=9, minute=0),
+    },
+    'vagas-aos-lideres': {
+        'task': 'api.tasks.avisar_vagas_aos_lideres',
+        'schedule': crontab(hour=VAGAS_LIDER_HORA, minute=0),
     },
     'lembretes-por-email': {
         'task': 'api.tasks.lembretes_por_email',

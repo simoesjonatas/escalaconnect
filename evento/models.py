@@ -116,6 +116,7 @@ class Notification(models.Model):
     PURPOSE_LEADER_PENDING = "pendencia_lider"
     PURPOSE_OFFER_DECLINED = "oferta_recusada"
     PURPOSE_LEADER_OFFER = "oferta_lider"
+    PURPOSE_LEADER_VACANCY = "vaga_lider"
     PURPOSE_REPLACED = "substituido"
     PURPOSE_FIXED_ASSIGNED = "escala_fixa"
     PURPOSE_FIXED_CHANGED = "escala_fixa_mudou"
@@ -136,6 +137,7 @@ class Notification(models.Model):
         (PURPOSE_LEADER_PENDING, "Pendência para o líder"),
         (PURPOSE_OFFER_DECLINED, "Oferta para vaga não aceita"),
         (PURPOSE_LEADER_OFFER, "Ofertas para vagas (líder, agrupadas por culto)"),
+        (PURPOSE_LEADER_VACANCY, "Vagas abertas perto do culto (líder: 5 e 3 dias antes e véspera)"),
         (PURPOSE_REPLACED, "Substituído pelo líder (ainda não tinha confirmado)"),
         (PURPOSE_FIXED_ASSIGNED, "Escala fixa preenchida (resumo)"),
         (PURPOSE_FIXED_CHANGED, "Escala fixa mudou (saiu de cultos)"),

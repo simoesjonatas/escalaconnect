@@ -163,6 +163,30 @@ def lider_oferta(ofertas):
     return titulo, f'{_nome(ofertas[0].candidato)} · {_quando(escala.evento.data_inicio)} · {nomes}'
 
 
+def _quantas_querem(pessoas):
+    return '' if not pessoas else (' · 1 quer servir' if pessoas == 1 else f' · {pessoas} querem servir')
+
+
+def lider_vagas_do_culto(vagas, pessoas_que_ofereceram=0):
+    """Vagas ainda abertas num culto: '2 vagas abertas amanhã' · 'Culto de Domingo · 09:45 · Câmera 2 e Som'."""
+    evento = vagas[0].evento
+    dia = _dia(evento.data_inicio)
+    quantas = '1 vaga aberta' if len(vagas) == 1 else f'{len(vagas)} vagas abertas'
+    funcoes = list(dict.fromkeys(v.funcao.nome for v in vagas))
+    nomes = funcoes[0] if len(funcoes) == 1 else f"{', '.join(funcoes[:-1])} e {funcoes[-1]}"
+    quando = dia if dia in ('hoje', 'amanhã') else f'no {dia}'
+    return (f'{quantas} {quando}',
+            f'{evento.nome} · {_hora(evento.data_inicio)} · {nomes}{_quantas_querem(pessoas_que_ofereceram)}')
+
+
+def lider_vagas_em_cultos(vagas, pessoas_que_ofereceram=0):
+    """Vagas abertas em vários cultos, num push só: 'Vagas abertas em 3 cultos' · '5 vagas · amanhã, dom 20/12 e …'."""
+    datas = sorted({v.evento_id: v.evento.data_inicio for v in vagas}.values())
+    dias = list(dict.fromkeys(_dia(d) for d in datas))
+    quando = dias[0] if len(dias) == 1 else f"{', '.join(dias[:-1])} e {dias[-1]}"
+    return (f'Vagas abertas em {len(datas)} cultos',
+            f'{len(vagas)} vagas · {quando}{_quantas_querem(pessoas_que_ofereceram)}')
+
 
 def lider_vagas_de_quem_saiu(nome, escalas):
     """Voluntário excluiu a conta: as escalas futuras dele, de uma equipe, viraram vaga."""

@@ -329,6 +329,73 @@ def avisar_ofertas_da_semana():
     return total
 
 
+def avisar_vagas(lider_id, equipe_ids, datas):
+    """Vagas ainda abertas, nas equipes do líder, em cultos dos dias `datas`: um push só.
+
+    Cada culto ganha um aviso na caixa (tocar abre o culto). Culto já avisado hoje não repete,
+    para a tarefa poder rodar de novo no mesmo dia sem duplicar.
+    """
+    from escala.services import ofertas_pendentes
+
+    vagas = list(
+        Escala.objects
+        .filter(usuario__isnull=True, funcao__equipe_id__in=equipe_ids,
+                evento__data_inicio__gt=timezone.now(), evento__data_inicio__date__in=datas)
+        .select_related('evento', 'funcao')
+        .order_by('evento__data_inicio', 'funcao__nome', 'pk')
+    )
+    inicio_do_dia = timezone.make_aware(datetime.combine(timezone.localdate(), time.min))
+    ja_avisados = set(Aviso.objects.filter(usuario_id=lider_id, purpose=Notification.PURPOSE_LEADER_VACANCY,
+                                           criado_em__gte=inicio_do_dia).values_list('escala__evento_id', flat=True))
+    por_culto = {}
+    for vaga in vagas:
+        if vaga.evento_id not in ja_avisados:
+            por_culto.setdefault(vaga.evento_id, []).append(vaga)
+    if not por_culto:
+        return 0
+
+    # Quem já se ofereceu para essas vagas (o líder pode escalar na hora).
+    quem_ofereceu = {}
+    for evento_id, candidato_id in (ofertas_pendentes()
+                                    .filter(escala__in=[v for vs in por_culto.values() for v in vs])
+                                    .exclude(candidato_id=lider_id)
+                                    .values_list('escala__evento_id', 'candidato_id')):
+        quem_ofereceu.setdefault(evento_id, set()).add(candidato_id)
+
+    for evento_id, vagas_do_culto in por_culto.items():
+        titulo, corpo = mensagens_push.lider_vagas_do_culto(vagas_do_culto, len(quem_ofereceu.get(evento_id, ())))
+        Aviso.objects.create(usuario_id=lider_id, titulo=titulo[:120], corpo=corpo[:255], tipo='oferta_lider',
+                             purpose=Notification.PURPOSE_LEADER_VACANCY, escala_id=vagas_do_culto[0].pk)
+    # Vários cultos: um push só, com o resumo; o toque abre o culto mais próximo ('oferta_lider' com
+    # escala abre a tela do culto no app, que já existe na versão das lojas).
+    cultos = list(por_culto.values())
+    if len(cultos) == 1:
+        titulo, corpo = mensagens_push.lider_vagas_do_culto(cultos[0], len(quem_ofereceu.get(cultos[0][0].evento_id, ())))
+    else:
+        pessoas = set().union(*quem_ofereceu.values()) if quem_ofereceu else set()
+        titulo, corpo = mensagens_push.lider_vagas_em_cultos([v for vs in cultos for v in vs], len(pessoas))
+    notificar_push(lider_id, titulo, corpo, tipo='oferta_lider', purpose=Notification.PURPOSE_LEADER_VACANCY,
+                   escala_id=cultos[0][0].pk, guardar_aviso=False)
+    return len(cultos)
+
+
+@shared_task
+def avisar_vagas_aos_lideres():
+    """Todo dia às VAGAS_LIDER_HORA: lembra cada líder das vagas ainda abertas nos cultos que estão a
+    VAGAS_LIDER_DIAS dias (padrão 5, 3 e véspera). Só o líder; a equipe não é chamada."""
+    from equipe.models import Lideranca
+
+    if not settings.VAGAS_LIDER_ATIVO:
+        return 0
+    hoje = timezone.localdate()
+    datas = [hoje + timedelta(days=d) for d in settings.VAGAS_LIDER_DIAS]
+    # Só as equipes em que a pessoa é líder de fato (admin sem liderança não recebe de todas).
+    equipes_por_lider = {}
+    for lider_id, equipe_id in Lideranca.objects.values_list('usuario_id', 'equipe_id'):
+        equipes_por_lider.setdefault(lider_id, set()).add(equipe_id)
+    return sum(avisar_vagas(lider_id, equipes, datas) for lider_id, equipes in equipes_por_lider.items())
+
+
 DIAS_DE_AVISOS = 60
 
 

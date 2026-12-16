@@ -245,8 +245,11 @@ Toque na linha para editar ou **Excluir linha**. Mudam só os cultos futuros que
 | **Voluntário para a vaga / N pessoas querem servir** | Ofertas para vagas em aberto (agrupadas por culto) |
 | **Nova candidatura** | Alguém pediu para entrar na equipe |
 | **Vaga aberta na escala** | Um voluntário excluiu a conta e as escalas futuras dele viraram vaga |
+| **1 vaga aberta no dom 20/12 / N vagas abertas amanhã** | Lembrete das vagas que continuam abertas **5 dias**, **3 dias** e **1 dia (véspera)** antes do culto, às 10h |
 
-Tocar no aviso abre a aba **Liderança** (ou a tela do culto, no caso das ofertas).
+Tocar no aviso abre a aba **Liderança** (ou a tela do culto, no caso das ofertas e das vagas abertas).
+
+O lembrete de vagas abertas chega **uma vez por dia** e junta todos os cultos daquele dia num aviso só ("Vagas abertas em 2 cultos"). Ele conta também quantas pessoas já se ofereceram ("· 1 quer servir"). Só você, líder, recebe: ninguém da equipe é chamado. Quando a vaga é preenchida, o lembrete para.
 
 ---
 
