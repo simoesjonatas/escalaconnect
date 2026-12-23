@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ComponentProps, ReactNode, useContext, useRef, useState } from 'react';
+import { ComponentProps, ReactNode, RefObject, useContext, useRef, useState } from 'react';
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import {
   ActivityIndicator,
@@ -32,15 +32,22 @@ export function Tela({
   children,
   aoAtualizar,
   comTopo,
+  rolagemRef,
+  aoRolar,
 }: {
   children: ReactNode;
   aoAtualizar?: () => Promise<unknown>;
   /** Respeita a área segura de cima (telas sem cabeçalho do navegador). */
   comTopo?: boolean;
+  /** Para a tela rolar por conta própria (ex.: até o formulário que acabou de abrir). */
+  rolagemRef?: RefObject<ScrollView | null>;
+  /** Posição da rolagem, para a tela voltar ao mesmo ponto depois. */
+  aoRolar?: (y: number) => void;
 }) {
   const { cores } = useTema();
   const [puxando, setPuxando] = useState(false);
-  const rolagem = useRef<ScrollView>(null);
+  const rolagemPropria = useRef<ScrollView>(null);
+  const rolagem = rolagemRef ?? rolagemPropria;
   const [longe, setLonge] = useState(false);
   // Nas telas sem a barra de abas, o fim da lista não pode ficar atrás da barra de navegação do Android
   // (botões ◀ ● ■, o app desenha atrás dela) nem do indicador do iPhone. Nas abas, a barra de abas já
@@ -69,7 +76,13 @@ export function Tela({
         contentContainerStyle={[estilos.conteudo, longe && { paddingBottom: espaco.g + 48 + espaco.g }]}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={200}
-        onScroll={(e) => setLonge(e.nativeEvent.contentOffset.y > ROLAGEM_PARA_BOTAO_TOPO)}
+        onScroll={(e) => {
+          setLonge(e.nativeEvent.contentOffset.y > ROLAGEM_PARA_BOTAO_TOPO);
+          aoRolar?.(e.nativeEvent.contentOffset.y);
+        }}
+        // onScroll vem espaçado (scrollEventThrottle): o ponto em que a rolagem parou chega por aqui.
+        onScrollEndDrag={aoRolar && ((e) => aoRolar(e.nativeEvent.contentOffset.y))}
+        onMomentumScrollEnd={aoRolar && ((e) => aoRolar(e.nativeEvent.contentOffset.y))}
         refreshControl={
           aoAtualizar ? (
             <RefreshControl refreshing={puxando} onRefresh={atualizar} tintColor={cores.primaria} />

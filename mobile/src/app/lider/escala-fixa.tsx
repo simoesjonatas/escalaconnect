@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ChipsDeEscolha } from '../../lib/formulario-lider';
 import {
@@ -11,6 +11,7 @@ import {
   useOpcoesDeEventos,
 } from '../../lib/hooks';
 import { useTema } from '../../lib/tema';
+import { contemTudo } from '../../lib/texto';
 import { LinhaDaEscalaFixa, Pessoa, ResultadoDaEscalaFixa, Turno } from '../../lib/types';
 import {
   Avatar,
@@ -184,12 +185,34 @@ export default function EscalaFixaDaEquipe() {
   const mudar = useMudarEscalaFixa();
   const { cores } = useTema();
   const [edicao, setEdicao] = useState<Edicao | null>(null);
+  // Escala fixa longa: achar as linhas de uma pessoa (ou de uma função) pelo nome.
+  const [busca, setBusca] = useState('');
   const dados = consulta.data;
+  // O formulário abre no alto da tela: quem toca numa linha lá embaixo (escala fixa longa) é levado
+  // até ele e, ao fechar, volta para o ponto da lista onde estava.
+  const rolagem = useRef<ScrollView>(null);
+  const posicao = useRef(0);
+  const voltarPara = useRef<number | null>(null);
+  const irAoFormulario = useRef(false);
+
+  function abrir(nova: Edicao) {
+    if (voltarPara.current === null) voltarPara.current = posicao.current;
+    irAoFormulario.current = true;
+    setEdicao(nova);
+  }
+
+  function fechar() {
+    setEdicao(null);
+    const y = voltarPara.current;
+    voltarPara.current = null;
+    // Depois que o formulário sai da tela, a lista volta para a mesma altura de antes.
+    if (y !== null) requestAnimationFrame(() => rolagem.current?.scrollTo({ y, animated: false }));
+  }
 
   function executar(mudanca: MudancaNaEscalaFixa) {
     mudar.mutate(mudanca, {
       onSuccess: (resultado) => {
-        setEdicao(null);
+        fechar();
         if (mudanca.tipo === 'ligar' && !mudanca.ativa) {
           Alert.alert('Escala fixa desligada', 'Os cultos já preenchidos continuam como estão.');
         } else if (resultado) mostrarResultado(resultado);
@@ -238,7 +261,7 @@ export default function EscalaFixaDaEquipe() {
   }
 
   function editar(item: LinhaDaEscalaFixa) {
-    setEdicao({
+    abrir({
       id: item.id,
       dia_semana: item.dia_semana,
       turno: item.turno,
@@ -257,7 +280,10 @@ export default function EscalaFixaDaEquipe() {
         TURNOS.findIndex((t) => t.valor === a.turno) - TURNOS.findIndex((t) => t.valor === b.turno) ||
         a.semana - b.semana,
     );
-    for (const item of ordenados) {
+    const filtrados = busca.trim()
+      ? ordenados.filter((item) => contemTudo(`${item.usuario.nome} ${item.funcao.nome}`, busca))
+      : ordenados;
+    for (const item of filtrados) {
       const grupo = grupos.find((g) => g.culto === item.culto);
       if (grupo) grupo.itens.push(item);
       else grupos.push({ culto: item.culto, itens: [item] });
@@ -273,7 +299,7 @@ export default function EscalaFixaDaEquipe() {
     !!edicao.usuario_id;
 
   return (
-    <Tela aoAtualizar={() => consulta.refetch()}>
+    <Tela aoAtualizar={() => consulta.refetch()} rolagemRef={rolagem} aoRolar={(y) => (posicao.current = y)}>
       <Estado consulta={opcoes} vazio={opcoes.data?.equipes.length === 0 && 'Você não lidera nenhuma equipe.'} />
       {opcoes.data && opcoes.data.equipes.length > 1 && (
         <Cartao>
@@ -284,6 +310,8 @@ export default function EscalaFixaDaEquipe() {
             aoTocar={(id) => {
               setEscolhida(id);
               setEdicao(null);
+              setBusca('');
+              voltarPara.current = null;
             }}
           />
         </Cartao>
@@ -323,56 +351,63 @@ export default function EscalaFixaDaEquipe() {
           {!edicao && <Erro erro={mudar.error} />}
 
           {edicao && (
-            <Cartao style={{ gap: 14, borderColor: cores.primaria }}>
-              <Texto style={{ fontWeight: '700' }}>{edicao.id ? 'Editar linha' : 'Nova linha'}</Texto>
-              <ChipsDeEscolha
-                titulo="Dia"
-                opcoes={ORDEM_DOS_DIAS.map((d) => ({
-                  valor: d,
-                  rotulo: DIAS[d].charAt(0).toUpperCase() + DIAS[d].slice(1),
-                }))}
-                ativas={edicao.dia_semana !== undefined ? [edicao.dia_semana] : []}
-                aoTocar={(dia_semana) => setEdicao({ ...edicao, dia_semana })}
-              />
-              <ChipsDeEscolha
-                titulo="Turno"
-                opcoes={TURNOS}
-                ativas={edicao.turno ? [edicao.turno as Turno] : []}
-                aoTocar={(turno) => setEdicao({ ...edicao, turno })}
-              />
-              <ChipsDeEscolha
-                titulo="Quando"
-                opcoes={[0, 1, 2, 3, 4, 5].map((s) => ({
-                  valor: s,
-                  rotulo: rotuloDaSemana(edicao.dia_semana ?? 6, s),
-                }))}
-                ativas={edicao.semana !== undefined ? [edicao.semana] : []}
-                aoTocar={(semana) => setEdicao({ ...edicao, semana })}
-                dica={`Um dia específico (ex.: ${rotuloDaSemana(edicao.dia_semana ?? 6, 1)}) vale no lugar de “${rotuloDaSemana(edicao.dia_semana ?? 6, 0)}” da mesma função naquele dia.`}
-              />
-              {dados.funcoes.length === 0 ? (
-                <Suave>Cadastre as funções em Gerenciar equipe antes.</Suave>
-              ) : (
+            <View
+              onLayout={(e) => {
+                if (!irAoFormulario.current) return;
+                irAoFormulario.current = false;
+                rolagem.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 12), animated: true });
+              }}>
+              <Cartao style={{ gap: 14, borderColor: cores.primaria }}>
+                <Texto style={{ fontWeight: '700' }}>{edicao.id ? 'Editar linha' : 'Nova linha'}</Texto>
                 <ChipsDeEscolha
-                  titulo="Função"
-                  opcoes={dados.funcoes.map((f) => ({ valor: f.id, rotulo: f.nome }))}
-                  ativas={edicao.funcao_id ? [edicao.funcao_id] : []}
-                  aoTocar={(funcao_id) => setEdicao({ ...edicao, funcao_id })}
+                  titulo="Dia"
+                  opcoes={ORDEM_DOS_DIAS.map((d) => ({
+                    valor: d,
+                    rotulo: DIAS[d].charAt(0).toUpperCase() + DIAS[d].slice(1),
+                  }))}
+                  ativas={edicao.dia_semana !== undefined ? [edicao.dia_semana] : []}
+                  aoTocar={(dia_semana) => setEdicao({ ...edicao, dia_semana })}
                 />
-              )}
-              <EscolherPessoa
-                key={edicao.id ?? 'nova'}
-                membros={dados.membros}
-                escolhida={edicao.usuario_id}
-                aoEscolher={(usuario_id) => setEdicao({ ...edicao, usuario_id })}
-              />
-              <Erro erro={mudar.error} />
-              <Botao titulo="Salvar" desabilitado={!completa} carregando={mudar.isPending} aoTocar={salvar} />
-              {edicao.id !== undefined && (
-                <Botao titulo="Excluir linha" variante="perigo" aoTocar={() => excluir(edicao.id!)} />
-              )}
-              <Botao titulo="Cancelar" variante="secundario" aoTocar={() => setEdicao(null)} />
-            </Cartao>
+                <ChipsDeEscolha
+                  titulo="Turno"
+                  opcoes={TURNOS}
+                  ativas={edicao.turno ? [edicao.turno as Turno] : []}
+                  aoTocar={(turno) => setEdicao({ ...edicao, turno })}
+                />
+                <ChipsDeEscolha
+                  titulo="Quando"
+                  opcoes={[0, 1, 2, 3, 4, 5].map((s) => ({
+                    valor: s,
+                    rotulo: rotuloDaSemana(edicao.dia_semana ?? 6, s),
+                  }))}
+                  ativas={edicao.semana !== undefined ? [edicao.semana] : []}
+                  aoTocar={(semana) => setEdicao({ ...edicao, semana })}
+                  dica={`Um dia específico (ex.: ${rotuloDaSemana(edicao.dia_semana ?? 6, 1)}) vale no lugar de “${rotuloDaSemana(edicao.dia_semana ?? 6, 0)}” da mesma função naquele dia.`}
+                />
+                {dados.funcoes.length === 0 ? (
+                  <Suave>Cadastre as funções em Gerenciar equipe antes.</Suave>
+                ) : (
+                  <ChipsDeEscolha
+                    titulo="Função"
+                    opcoes={dados.funcoes.map((f) => ({ valor: f.id, rotulo: f.nome }))}
+                    ativas={edicao.funcao_id ? [edicao.funcao_id] : []}
+                    aoTocar={(funcao_id) => setEdicao({ ...edicao, funcao_id })}
+                  />
+                )}
+                <EscolherPessoa
+                  key={edicao.id ?? 'nova'}
+                  membros={dados.membros}
+                  escolhida={edicao.usuario_id}
+                  aoEscolher={(usuario_id) => setEdicao({ ...edicao, usuario_id })}
+                />
+                <Erro erro={mudar.error} />
+                <Botao titulo="Salvar" desabilitado={!completa} carregando={mudar.isPending} aoTocar={salvar} />
+                {edicao.id !== undefined && (
+                  <Botao titulo="Excluir linha" variante="perigo" aoTocar={() => excluir(edicao.id!)} />
+                )}
+                <Botao titulo="Cancelar" variante="secundario" aoTocar={fechar} />
+              </Cartao>
+            </View>
           )}
 
           {!edicao && (
@@ -380,14 +415,37 @@ export default function EscalaFixaDaEquipe() {
               <ItemDeGrupo
                 icone="add-circle-outline"
                 titulo="Adicionar linha"
-                aoTocar={() => {
-                  setEdicao({ dia_semana: 6, turno: 'manha', semana: 0 });
-                }}
+                aoTocar={() => abrir({ dia_semana: 6, turno: 'manha', semana: 0 })}
               />
             </Grupo>
           )}
 
-          {grupos.length === 0 && !edicao && (
+          {!edicao && dados.itens.length > 0 && (
+            <View style={{ gap: 4 }}>
+              <Campo
+                rotulo="Buscar"
+                value={busca}
+                onChangeText={setBusca}
+                placeholder="Nome da pessoa ou função"
+                autoCorrect={false}
+                autoCapitalize="none"
+                clearButtonMode="while-editing"
+                returnKeyType="search"
+              />
+              {busca.trim() !== '' && (
+                <Suave>
+                  {(() => {
+                    const total = grupos.reduce((soma, g) => soma + g.itens.length, 0);
+                    return total === 0
+                      ? `Nenhuma linha com “${busca.trim()}”.`
+                      : `${total} ${total === 1 ? 'linha' : 'linhas'} de ${dados.itens.length}`;
+                  })()}
+                </Suave>
+              )}
+            </View>
+          )}
+
+          {dados.itens.length === 0 && !edicao && (
             <Cartao>
               <Suave>
                 Nenhuma linha ainda. Exemplo: “Domingo de manhã · Todo domingo · Som · Fulano”. Para alternar pessoas,
