@@ -44,6 +44,9 @@ class Evento(models.Model):
                   "o evento fica visível apenas para os integrantes dela.",
     )
 
+    # O admin bloqueia o chat do culto: as conversas ficam só para leitura até desbloquear.
+    chat_bloqueado = models.BooleanField(default=False)
+
     objects = EventoQuerySet.as_manager()
 
     def __str__(self):
@@ -120,6 +123,9 @@ class Notification(models.Model):
     PURPOSE_REPLACED = "substituido"
     PURPOSE_FIXED_ASSIGNED = "escala_fixa"
     PURPOSE_FIXED_CHANGED = "escala_fixa_mudou"
+    PURPOSE_CHAT = "chat_culto"
+    PURPOSE_CHAT_MENTION = "chat_mencao"
+    PURPOSE_CHAT_REPLY = "chat_resposta"
 
     PURPOSE_CHOICES = [
         (PURPOSE_CONFIRM, "Confirmação de Escala"),
@@ -141,6 +147,9 @@ class Notification(models.Model):
         (PURPOSE_REPLACED, "Substituído pelo líder (ainda não tinha confirmado)"),
         (PURPOSE_FIXED_ASSIGNED, "Escala fixa preenchida (resumo)"),
         (PURPOSE_FIXED_CHANGED, "Escala fixa mudou (saiu de cultos)"),
+        (PURPOSE_CHAT, "Mensagens novas no chat do culto (agrupadas)"),
+        (PURPOSE_CHAT_MENTION, "Marcado com @ no chat do culto"),
+        (PURPOSE_CHAT_REPLY, "Mensagem respondida no chat do culto"),
     ]
 
     escala = models.ForeignKey("escala.Escala", on_delete=models.CASCADE, related_name="notifications", null=True, blank=True)

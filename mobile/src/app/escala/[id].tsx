@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 
+import { EntradaDoChat } from '../../lib/chat-ui';
 import { diaEHora, diaPorExtenso, hora } from '../../lib/datas';
 import { LinhaDeColega, situacaoDaEscala } from '../../lib/escala-ui';
 import { useAcaoDeEscala, useColegas, useEscala } from '../../lib/hooks';
@@ -178,6 +179,8 @@ export default function DetalheDaEscala() {
           </Grupo>
         )
       )}
+
+      <EntradaDoChat eventoId={escala?.evento.id} />
 
       {!!colegas.data?.length && (
         <Grupo titulo="Quem serve com você">

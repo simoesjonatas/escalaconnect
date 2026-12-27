@@ -194,3 +194,39 @@ def lider_vagas_de_quem_saiu(nome, escalas):
         escala = escalas[0]
         return 'Vaga aberta na escala', f'{nome} saiu do Connect · {_quando(escala.evento.data_inicio)} · {escala.funcao.nome}'
     return 'Vagas abertas na escala', f'{nome} saiu do Connect · {len(escalas)} escalas ficaram em aberto'
+
+
+# ── Chat do culto ──
+
+def chat_do_culto(evento, equipe, novas):
+    """Mensagens novas numa conversa do culto, num push só (`novas` em ordem, a última por último).
+
+    'Chat do culto · Culto de Domingo, amanhã' · 'Ana: chego 18h' ou '3 mensagens novas · Ana: chego 18h'.
+    """
+    onde = f'Chat da {nome_da_equipe(equipe.nome)}' if equipe else 'Chat do culto'
+    ultima = novas[-1]
+    trecho = ' '.join(ultima.texto.split())
+    trecho = trecho if len(trecho) <= 120 else f'{trecho[:117]}…'
+    corpo = f'{_nome(ultima.autor)}: {trecho}'
+    if len(novas) > 1:
+        corpo = f'{len(novas)} mensagens novas · {corpo}'
+    return f'{onde} · {evento.nome}, {_dia(evento.data_inicio)}', corpo
+
+
+def _no_chat(mensagem):
+    """'Chat do culto · Culto de Domingo, amanhã: @João leva o cabo?' (corpo dos avisos diretos do chat)."""
+    evento, equipe = mensagem.evento, mensagem.equipe
+    onde = f'Chat da {nome_da_equipe(equipe.nome)}' if equipe else 'Chat do culto'
+    trecho = ' '.join(mensagem.texto.split())
+    trecho = trecho if len(trecho) <= 120 else f'{trecho[:117]}…'
+    return f'{onde} · {evento.nome}, {_dia(evento.data_inicio)}: {trecho}'
+
+
+def mencao_no_chat(mensagem):
+    """Marcado com @: 'Ana mencionou você' · 'Chat do culto · Culto de Domingo, amanhã: @João leva o cabo?'."""
+    return f'{_nome(mensagem.autor)} mencionou você', _no_chat(mensagem)
+
+
+def resposta_no_chat(mensagem):
+    """Responderam uma mensagem sua: 'Ana respondeu você' · 'Chat do culto · Culto de Domingo, amanhã: Levo sim'."""
+    return f'{_nome(mensagem.autor)} respondeu você', _no_chat(mensagem)

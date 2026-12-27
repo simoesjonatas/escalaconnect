@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
+import { EntradaDeEditarEvento, EntradaDoChat } from '../../lib/chat-ui';
 import { periodo } from '../../lib/datas';
 import { LinhaDeColega } from '../../lib/escala-ui';
 import { useEscalaDoEvento } from '../../lib/hooks';
@@ -39,6 +40,10 @@ export default function EscalaDoEvento() {
               </Suave>
             )}
           </Cartao>
+
+          <EntradaDeEditarEvento eventoId={dados.evento.id} pode={dados.pode_editar} />
+          {/* Só aparece para quem participa do chat (e para o admin, que pode bloqueá-lo). */}
+          <EntradaDoChat eventoId={dados.evento.id} />
 
           {dados.equipes.length === 0 && <Suave style={{ textAlign: 'center' }}>Este evento não teve escala.</Suave>}
           {dados.equipes.map((equipe) => (

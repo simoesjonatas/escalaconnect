@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Pressable, Text, View } from 'react-native';
 
+import { EntradaDeEditarEvento, EntradaDoChat } from '../../../lib/chat-ui';
 import { periodo } from '../../../lib/datas';
 import { CanalDoPedido, useCulto, usePedirConfirmacao } from '../../../lib/hooks';
 import { Cores, useTema } from '../../../lib/tema';
@@ -88,6 +89,9 @@ export default function CultoDoLider() {
             <Text style={{ color: cores.primaria, fontSize: 15, fontWeight: '600' }}>Ver a escala completa do culto</Text>
             <Ionicons name="chevron-forward" size={14} color={cores.primaria} />
           </Pressable>
+
+          <EntradaDoChat eventoId={dados.evento.id} />
+          <EntradaDeEditarEvento eventoId={dados.evento.id} pode={dados.pode_editar} />
 
           <Erro erro={pedir.error} />
           {faltam > 0 && (

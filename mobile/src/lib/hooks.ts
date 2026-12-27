@@ -4,6 +4,7 @@ import { api } from './api';
 import {
   Agenda,
   CaixaDeAvisos,
+  ChatDoCulto,
   Colega,
   EscalaDoEvento,
   Culto,
@@ -19,10 +20,13 @@ import {
   Escala,
   EventoCalendario,
   EventoComEquipe,
+  EventoParaEditar,
   EventoEditavel,
   EventosEmMassa,
   Historico,
   Home,
+  MensagemDoChat,
+  MensagensDoChat,
   Novidades,
   NovoEvento,
   OpcoesDeEventos,
@@ -324,6 +328,41 @@ export function useCriarEvento() {
   });
 }
 
+/** O evento para a tela de edição (admin, ou líder da equipe do evento). */
+export const useEventoParaEditar = (id: number) =>
+  useQuery({ queryKey: ['eventos', id, 'editar'], queryFn: () => api<EventoParaEditar>('GET', `/eventos/${id}/`) });
+
+export type MudancaNoEvento =
+  { tipo: 'salvar'; nome: string; data_inicio: string; data_fim: string } | { tipo: 'excluir' };
+
+/** Editar ou excluir um evento; depois, tudo que mostra eventos e escalas é recarregado. */
+export function useMudarEvento(id: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (mudanca: MudancaNoEvento) =>
+      mudanca.tipo === 'excluir'
+        ? api('DELETE', `/eventos/${id}/`)
+        : api<EventoComEquipe>('PATCH', `/eventos/${id}/`, {
+            nome: mudanca.nome,
+            data_inicio: mudanca.data_inicio,
+            data_fim: mudanca.data_fim,
+          }),
+    onSuccess: (_r, mudanca) => {
+      // Excluído: as consultas dele dariam 404; some do cache em vez de recarregar.
+      if (mudanca.tipo === 'excluir') {
+        for (const chave of [
+          ['eventos', id],
+          ['lider', 'cultos', id],
+          ['chat', id],
+        ])
+          queryClient.removeQueries({ queryKey: chave });
+      }
+      for (const chave of ['lider', 'eventos', 'vagas', 'home', 'escalas', 'agenda', 'disponibilidades'])
+        void queryClient.invalidateQueries({ queryKey: [chave] });
+    },
+  });
+}
+
 export function useGerarEventosEmMassa() {
   const atualizar = useAtualizarEventos();
   return useMutation({
@@ -436,5 +475,88 @@ export function useMudarEscalaFixa() {
       atualizar();
       void queryClient.invalidateQueries({ queryKey: ['escalas'] });
     },
+  });
+}
+
+/** Conversas do chat do culto. Quem não serve no culto recebe 404 (sem nova tentativa). */
+export const useChatDoCulto = (eventoId: number | undefined, atualizar = false) =>
+  useQuery({
+    queryKey: ['chat', eventoId],
+    queryFn: () => api<ChatDoCulto>('GET', `/eventos/${eventoId}/chat/`),
+    enabled: !!eventoId,
+    retry: false,
+    refetchInterval: atualizar ? 10_000 : false,
+  });
+
+const rotaDasMensagens = (eventoId: number, equipeId: number | null) =>
+  `/eventos/${eventoId}/chat/mensagens/${equipeId ? `?equipe=${equipeId}` : ''}`;
+
+/** Mensagens de uma conversa, atualizadas a cada 5 s com a tela aberta (abrir marca como lidas). */
+export const useMensagensDoChat = (eventoId: number, equipeId: number | null) =>
+  useQuery({
+    queryKey: ['chat', eventoId, equipeId ?? 'culto'],
+    queryFn: () => api<MensagensDoChat>('GET', rotaDasMensagens(eventoId, equipeId)),
+    refetchInterval: 5_000,
+  });
+
+export type AcaoNoChat =
+  | { tipo: 'enviar'; texto: string; marcados: Pessoa[]; respondendo: MensagemDoChat | null }
+  | { tipo: 'apagar'; id: number }
+  | { tipo: 'silenciar'; silenciada: boolean }
+  | { tipo: 'bloquear'; bloqueado: boolean };
+
+export function useAcaoNoChat(eventoId: number, equipeId: number | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (acao: AcaoNoChat) => {
+      switch (acao.tipo) {
+        case 'enviar':
+          return api<MensagemDoChat>('POST', `/eventos/${eventoId}/chat/mensagens/`, {
+            texto: acao.texto,
+            equipe: equipeId,
+            mencoes: acao.marcados.map((p) => p.id),
+            resposta_a: acao.respondendo?.id ?? null,
+          });
+        case 'apagar':
+          return api('DELETE', `/chat/mensagens/${acao.id}/`);
+        case 'silenciar':
+          return api('POST', `/eventos/${eventoId}/chat/silenciar/`, {
+            silenciada: acao.silenciada,
+            equipe: equipeId,
+          });
+        case 'bloquear':
+          return api('POST', `/eventos/${eventoId}/chat/bloquear/`, { bloqueado: acao.bloqueado });
+      }
+    },
+    // A mensagem enviada aparece na hora (id negativo = "Enviando…"); se falhar, sai da lista.
+    onMutate: async (acao) => {
+      if (acao.tipo !== 'enviar') return;
+      const chave = ['chat', eventoId, equipeId ?? 'culto'];
+      await queryClient.cancelQueries({ queryKey: chave });
+      const provisoria: MensagemDoChat = {
+        id: -Date.now(),
+        texto: acao.texto,
+        criada_em: new Date().toISOString(),
+        autor: { id: 0, nome: '' },
+        rotulo: '',
+        mencoes: acao.marcados,
+        resposta_a: acao.respondendo
+          ? { id: acao.respondendo.id, texto: acao.respondendo.texto, autor: acao.respondendo.autor }
+          : null,
+        minha: true,
+        pode_apagar: false,
+      };
+      queryClient.setQueryData<MensagensDoChat>(chave, (atual) =>
+        atual ? { ...atual, mensagens: [...atual.mensagens, provisoria] } : atual,
+      );
+      return { chave, provisoria };
+    },
+    onError: (_erro, _acao, contexto) => {
+      if (!contexto) return;
+      queryClient.setQueryData<MensagensDoChat>(contexto.chave, (atual) =>
+        atual ? { ...atual, mensagens: atual.mensagens.filter((m) => m.id !== contexto.provisoria.id) } : atual,
+      );
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['chat', eventoId] }),
   });
 }

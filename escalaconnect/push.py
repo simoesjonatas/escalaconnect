@@ -9,11 +9,13 @@ from escalaconnect import monitor_fila
 logger = logging.getLogger(__name__)
 
 
-def notificar_push(usuario_id, titulo, corpo, tipo, purpose, escala_id=None, throttle_horas=0, guardar_aviso=True):
+def notificar_push(usuario_id, titulo, corpo, tipo, purpose, escala_id=None, throttle_horas=0, guardar_aviso=True,
+                   dados=None):
     """Guarda o aviso na caixa do app e enfileira o push, depois do commit da transação atual.
 
     O aviso fica guardado mesmo sem aparelho; o push só sai para quem tem o app.
     `guardar_aviso=False`: só o push (quem chama já guardou os avisos, como no resumo de ofertas).
+    `dados`: mais campos no payload, para o app abrir a tela certa (ex.: a conversa do chat).
     Devolve True só quando enfileirou o push. Import tardio de api.*: os services
     dos outros apps chamam esta função e a API depende deles, não o contrário.
     """
@@ -41,7 +43,8 @@ def notificar_push(usuario_id, titulo, corpo, tipo, purpose, escala_id=None, thr
         # Mas não em silêncio: o monitor da fila avisa os admins por e-mail (com limite).
         try:
             enviar_push_task.delay(
-                usuario_id, titulo, corpo, tipo, purpose, escala_id=escala_id, throttle_horas=throttle_horas)
+                usuario_id, titulo, corpo, tipo, purpose, escala_id=escala_id, throttle_horas=throttle_horas,
+                **({'dados': dados} if dados else {}))
         except Exception as erro:
             logger.exception('Push não enfileirado (fila indisponível): usuário %s, %s', usuario_id, purpose)
             monitor_fila.falhou_ao_enfileirar('Push', erro)

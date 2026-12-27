@@ -376,6 +376,11 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'api.tasks.avisar_vagas_aos_lideres',
         'schedule': crontab(hour=VAGAS_LIDER_HORA, minute=0),
     },
+    # Chat do culto: some 7 dias depois do fim do culto (escala/chat.py).
+    'apagar-chats-antigos': {
+        'task': 'api.tasks.apagar_chats_antigos',
+        'schedule': crontab(hour=4, minute=30),
+    },
     'lembretes-por-email': {
         'task': 'api.tasks.lembretes_por_email',
         'schedule': crontab(minute='5-59/10'),

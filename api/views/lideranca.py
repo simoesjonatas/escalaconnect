@@ -374,6 +374,7 @@ class CultoDetailView(CultoView):
             vaga.disponiveis = len(usuarios_disponiveis_para_evento(vaga.equipe, vaga.evento, excluir_escala_id=vaga.pk))
         return Response({
             'evento': EventoSerializer(escalas[0].evento).data,
+            'pode_editar': escalas[0].evento.pode_ser_gerenciada_por(request.user),
             'escalas': EscalaDoCultoSerializer(escalas, many=True).data,
         })
 

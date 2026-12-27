@@ -110,13 +110,13 @@ export async function removerAparelho(): Promise<void> {
   tokenRegistrado = null;
 }
 
-type DadosDoPush = { tipo?: string; escala_id?: number | null; evento_id?: number | null };
+type DadosDoPush = { tipo?: string; escala_id?: number | null; evento_id?: number | null; equipe_id?: number | null };
 
 /**
  * Tela que cada tipo de push abre ao toque (os tipos vêm do backend, ver escalaconnect/push.py).
  * Também usada ao tocar num aviso da caixa de avisos.
  */
-export function abrir({ tipo, escala_id, evento_id }: DadosDoPush) {
+export function abrir({ tipo, escala_id, evento_id, equipe_id }: DadosDoPush) {
   if ((tipo === 'escalado' || tipo === 'confirmar_escala' || tipo === 'pedido_recusado') && escala_id) {
     router.push({ pathname: '/escala/[id]', params: { id: escala_id } });
   } else if (tipo === 'saiu_da_escala' || tipo === 'escala_fixa' || tipo === 'escalado') router.navigate('/escalas');
@@ -126,6 +126,12 @@ export function abrir({ tipo, escala_id, evento_id }: DadosDoPush) {
   else if (tipo === 'pendencia_lider')
     router.navigate({ pathname: '/lideranca', params: { aba: 'pendencias', t: Date.now() } });
   else if (tipo === 'oferta_recusada') router.push('/vagas');
+  // Mensagens novas no chat do culto: abre a conversa (do culto inteiro ou da equipe).
+  else if (tipo === 'chat' && evento_id)
+    router.push({
+      pathname: '/chat/[id]',
+      params: equipe_id ? { id: evento_id, equipe: equipe_id } : { id: evento_id },
+    });
   // Ofertas para o líder: o culto, com quem se ofereceu e quem está disponível em cada vaga.
   else if (tipo === 'oferta_lider') {
     if (evento_id) router.push({ pathname: '/lider/culto/[id]', params: { id: evento_id } });

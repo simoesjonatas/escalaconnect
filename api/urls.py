@@ -5,7 +5,7 @@ from disponivel.services import disponibilidades
 from ocupado.services import indisponibilidades
 
 from .views import (
-    avisos, conta, devices, equipe_do_lider, equipes, escala_fixa, escalas, eventos, eventos_do_lider, lideranca,
+    avisos, chat, conta, devices, equipe_do_lider, equipes, escala_fixa, escalas, eventos, eventos_do_lider, lideranca,
     novidades, periodos,
 )
 from .views.auth import CadastroView, LoginView, LogoutAllView, LogoutView, RecuperarSenhaView
@@ -60,7 +60,13 @@ urlpatterns = [
     path('vagas/<int:pk>/oferta/', escalas.OfertaView.as_view(), name='api_vaga_oferta'),
 
     path('eventos/', eventos.EventoListView.as_view(), name='api_eventos'),
+    path('eventos/<int:pk>/', eventos.EventoView.as_view(), name='api_evento'),
     path('eventos/<int:pk>/escala/', eventos.EscalaDoEventoView.as_view(), name='api_evento_escala'),
+    path('eventos/<int:pk>/chat/', chat.ConversasView.as_view(), name='api_chat'),
+    path('eventos/<int:pk>/chat/mensagens/', chat.MensagensView.as_view(), name='api_chat_mensagens'),
+    path('eventos/<int:pk>/chat/silenciar/', chat.SilenciarView.as_view(), name='api_chat_silenciar'),
+    path('eventos/<int:pk>/chat/bloquear/', chat.BloquearView.as_view(), name='api_chat_bloquear'),
+    path('chat/mensagens/<int:pk>/', chat.MensagemView.as_view(), name='api_chat_mensagem'),
     *rotas_de_periodos('disponibilidades', disponibilidades),
     *rotas_de_periodos('indisponibilidades', indisponibilidades),
 

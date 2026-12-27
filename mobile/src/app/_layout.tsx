@@ -154,6 +154,10 @@ function Telas({ estado }: { estado: EstadoDaSessao }) {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="escala/[id]" options={{ title: 'Escala' }} />
         <Stack.Screen name="evento/[id]" options={{ title: 'Escala do evento' }} />
+        <Stack.Screen name="evento/editar/[id]" options={{ title: 'Editar evento' }} />
+        {/* No iOS 26 arrastar no meio da tela também volta; no chat esse arraste responde a mensagem,
+            então o voltar fica só na borda esquerda (como no WhatsApp). */}
+        <Stack.Screen name="chat/[id]" options={{ title: 'Chat do culto', fullScreenGestureEnabled: false }} />
         <Stack.Screen name="periodo/por-evento" options={{ title: 'Registrar disponibilidade' }} />
         <Stack.Screen name="equipes" options={{ title: 'Minhas equipes' }} />
         <Stack.Screen name="historico" options={{ title: 'Meu histórico' }} />

@@ -145,6 +145,9 @@ Cada **função** de um culto vira uma **vaga**. Sem a função no culto, não h
 - **Com equipe:** o evento fica visível só para os integrantes dela (ex.: "Ensaio do louvor").
 - Os cultos gerais da igreja normalmente são cadastrados pela administração.
 
+### Editar ou excluir evento
+Nos eventos da sua equipe, a tela do evento (pelo **Calendário** ou pela tela do culto na Liderança) tem **Editar ou excluir o evento**: dá para mudar o nome e a data/hora de início e fim, ou excluir o evento. Ao excluir, vão junto a escala, as disponibilidades e o chat do evento, e não dá para desfazer. Cultos gerais (sem equipe) e eventos de outras equipes só a administração altera; ela também pode bloquear o chat de um culto (aí ninguém escreve até desbloquear).
+
 ### Gerar eventos em massa
 **Ferramentas → Gerar eventos em massa**: um evento em cada dia escolhido do mês (atual ou próximo).
 1. **Nome do evento** e **Equipe**.
@@ -232,6 +235,8 @@ Toque na linha para editar ou **Excluir linha**. Mudam só os cultos futuros que
 - **Integrantes:** **Adicionar integrante** (busque pelo nome) e remover. Ao remover alguém, as escalas já marcadas continuam — troque a pessoa no culto se precisar. Tocar no integrante abre **os dias que ele marcou** (seção 4).
 - **Notificações do app:** quem da equipe não recebe as notificações (não instalou o app, não entrou com a conta ou desligou as notificações). Toque para ver a lista. Quem tem e-mail recebe por lá só os pedidos (confirmar a escala e marcar a disponibilidade); quem não tem e-mail não recebe nenhum aviso e aparece primeiro. Peça para instalar o app e permitir as notificações.
 - Pedidos para entrar na equipe aparecem em **Pendências**.
+
+**Chat do culto:** na tela do culto (e na sua escala, se estiver escalado), **Chat do culto** abre a conversa do culto inteiro e a da sua equipe. Você participa das conversas das equipes que lidera mesmo sem estar escalado, e pode apagar mensagens (toque e segure) na conversa da sua equipe e na do culto. Como os voluntários, pode silenciar os avisos de cada conversa, marcar alguém com **@** e responder uma mensagem arrastando-a para a direita (quem é marcado ou respondido é avisado na hora, mesmo com a conversa silenciada). Veja os detalhes no Manual do Voluntário.
 
 <p align="center"><img src="img/lider-equipe.png" width="260"></p>
 

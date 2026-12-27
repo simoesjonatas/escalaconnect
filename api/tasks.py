@@ -15,11 +15,11 @@ from .models import Aviso, Device
 
 
 @shared_task(bind=True, autoretry_for=(requests.RequestException,), retry_backoff=True, max_retries=3)
-def enviar_push_task(self, usuario_id, titulo, corpo, tipo, purpose, escala_id=None, throttle_horas=0):
+def enviar_push_task(self, usuario_id, titulo, corpo, tipo, purpose, escala_id=None, throttle_horas=0, dados=None):
     """Envia um push para todos os aparelhos ativos do usuário.
 
     Registra o envio em Notification/NotificationAttempt, como as tasks de e-mail.
-    `tipo` e `escala_id` vão no payload para o app abrir a tela certa ao toque.
+    `tipo`, `escala_id` e `dados` vão no payload para o app abrir a tela certa ao toque.
     """
     devices = list(Device.objects.filter(usuario_id=usuario_id, ativo=True))
     if not devices:
@@ -48,7 +48,7 @@ def enviar_push_task(self, usuario_id, titulo, corpo, tipo, purpose, escala_id=N
             'body': corpo,
             'sound': 'default',
             'badge': nao_lidos,
-            'data': {'tipo': tipo, 'escala_id': escala_id, 'evento_id': evento_id},
+            'data': {'tipo': tipo, 'escala_id': escala_id, 'evento_id': evento_id, **(dados or {})},
         }
         for device in devices
     ]
@@ -427,3 +427,29 @@ def aplicar_escalas_fixas():
     for fixa in EscalaFixa.objects.filter(ativa=True).select_related('equipe'):
         preenchidas += aplicar_escala_fixa(fixa.equipe)['preenchidas']
     return preenchidas
+
+
+# ── Chat do culto (escala/chat.py) ──
+
+@shared_task
+def avisar_chat_task(evento_id, equipe_id):
+    """Push agrupado das mensagens novas numa conversa do culto (agendado com espera)."""
+    from escala.chat import avisar_mensagens_novas
+
+    return avisar_mensagens_novas(evento_id, equipe_id)
+
+
+@shared_task
+def avisar_direto_no_chat_task(mensagem_id):
+    """Push na hora para quem foi marcado com @ ou teve a mensagem respondida no chat do culto."""
+    from escala.chat import avisar_direto
+
+    return avisar_direto(mensagem_id)
+
+
+@shared_task
+def apagar_chats_antigos():
+    """Apaga as conversas dos cultos que terminaram há mais de 7 dias."""
+    from escala.chat import apagar_conversas_antigas
+
+    return apagar_conversas_antigas()

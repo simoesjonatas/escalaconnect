@@ -94,6 +94,17 @@ Use quando você quer deixar a escala e a liderança colocar outra pessoa. Abra 
 
 > **Avise o quanto antes.** Quanto mais cedo a liderança souber, mais fácil encontrar outra pessoa.
 
+### Chat do culto
+Na escala, toque em **Chat do culto** para conversar com quem serve no mesmo culto. São duas conversas: **Culto**, com todas as equipes, e a da **sua equipe** (escolha no topo). O número ao lado mostra as mensagens que você ainda não leu.
+
+- Ao lado do nome de quem escreveu aparece a equipe (na conversa do culto) ou a função (na conversa da equipe).
+- Mensagem nova chega como notificação, juntando várias numa só (no máximo uma a cada 15 minutos por conversa). Não quer ser avisado? Ligue **Silenciar os avisos desta conversa**; vale só para você e só para aquela conversa.
+- **Marcar alguém:** digite **@** e escolha a pessoa na lista. Quem é marcado recebe a notificação na hora, mesmo com a conversa silenciada. As mensagens que marcam você aparecem com borda verde.
+- **Responder uma mensagem:** arraste a mensagem para a direita (ou toque e segure e escolha **Responder**). A mensagem respondida aparece citada em cima da sua; tocar na citação leva até a original. Quem escreveu a original recebe a notificação na hora, mesmo com a conversa silenciada.
+- **Toque e segure** uma mensagem para responder, copiar ou compartilhar, ou apagar uma mensagem sua. Os líderes também podem apagar mensagens.
+- Quando o culto termina, a conversa fica só para leitura e é apagada 7 dias depois.
+- Se a administração bloquear o chat do culto, as conversas ficam só para leitura até ela desbloquear.
+
 ---
 
 ## 5. Disponibilidade — quando posso servir

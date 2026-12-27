@@ -104,6 +104,8 @@ export type Colega = { funcao: string; nome: string | null; confirmada: boolean 
 export type EscalaDoEvento = {
   evento: EventoComEquipe;
   passado: boolean;
+  /** Admin, ou líder da equipe do evento: pode editar e excluir (servidor anterior não manda). */
+  pode_editar?: boolean;
   equipes: { equipe: string; pessoas: (Colega & { eu: boolean })[] }[];
 };
 
@@ -203,7 +205,10 @@ export type EscalaDoCulto = {
   disponiveis?: number | null;
 };
 
-export type DetalheDoCulto = { evento: EventoComEquipe; escalas: EscalaDoCulto[] };
+export type DetalheDoCulto = { evento: EventoComEquipe; pode_editar?: boolean; escalas: EscalaDoCulto[] };
+
+/** O evento para editar, com o que vai junto se for excluído. */
+export type EventoParaEditar = EventoComEquipe & { funcoes: number; escalados: number };
 
 /** No mês e na equipe: datas marcadas, vagas em que quer servir e escalas. */
 export type RespostaDoMes = Pessoa & { marcados: number; ofertas?: number; escalas?: number };
@@ -362,4 +367,46 @@ export type ResultadoDaEscalaFixa = {
   liberadas: number;
   puladas: { evento: string; data: string; funcao: string; pessoa: string; motivo: string }[];
   nao_alteradas: { evento: string; data: string; funcao: string; pessoa: string; motivo: string }[];
+};
+
+/** Uma conversa do chat do culto: a do culto inteiro (`equipe` vazio) ou a de uma equipe. */
+export type ConversaDoChat = {
+  equipe: { id: number; nome: string } | null;
+  titulo: string;
+  nao_lidas: number;
+  silenciada: boolean;
+};
+
+/** As conversas que a pessoa vê num culto. Fecha (só leitura) quando o culto termina e some em `apaga_em`. */
+export type ChatDoCulto = {
+  evento: EventoComEquipe;
+  aberta: boolean;
+  /** O admin bloqueou: todas as conversas do culto ficam só para leitura. */
+  bloqueado?: boolean;
+  pode_bloquear?: boolean;
+  apaga_em: string;
+  conversas: ConversaDoChat[];
+};
+
+/** `rotulo`: equipe de quem escreveu (conversa do culto) ou função (conversa da equipe). `mencoes`: marcados com @. */
+export type MensagemDoChat = {
+  id: number;
+  texto: string;
+  criada_em: string;
+  autor: Pessoa;
+  rotulo: string;
+  mencoes: Pessoa[];
+  /** A mensagem respondida (vazia se não é resposta ou se a original foi apagada). */
+  resposta_a: { id: number; texto: string; autor: Pessoa } | null;
+  minha: boolean;
+  pode_apagar: boolean;
+};
+
+/** `pessoas`: quem dá para marcar com @ (os participantes da conversa, menos você). */
+export type MensagensDoChat = {
+  aberta: boolean;
+  bloqueado?: boolean;
+  silenciada: boolean;
+  mensagens: MensagemDoChat[];
+  pessoas: (Pessoa & { rotulo: string })[];
 };
