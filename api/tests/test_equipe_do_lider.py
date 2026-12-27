@@ -1,3 +1,4 @@
+from api.models import Device
 from equipe.models import Equipe, Lideranca, MembrosEquipe
 from escala.models import Escala, Funcao
 
@@ -28,6 +29,15 @@ class VerEquipeTests(GestaoDaEquipeTestCase):
         self.assertEqual([(i['pessoa']['nome'], i['lider'], i['escalas_futuras']) for i in resp.data['integrantes']],
                          [('Ana Líder', True, 0), ('Maria Silva', False, 1)])
         self.assertEqual([p['pessoa']['nome'] for p in resp.data['pendentes']], ['João'])
+
+    def test_diz_quem_nao_recebe_as_notificacoes_do_app(self):
+        MembrosEquipe.objects.create(usuario=self.lider, equipe=self.equipe, aprovado=True)
+        sem_nada = criar_usuario(username='joao', cpf='11144477735', first_name='João', email='')
+        MembrosEquipe.objects.create(usuario=sem_nada, equipe=self.equipe, aprovado=True)
+        Device.objects.filter(usuario=self.user).update(ativo=False)  # app desinstalado: aparelho inativo
+        resp = self.client.get(self.url)
+        self.assertEqual([(i['pessoa']['nome'], i['sem_app'], i['tem_email']) for i in resp.data['integrantes']],
+                         [('Ana Líder', False, True), ('João', True, False), ('Maria Silva', True, True)])
 
     def test_equipe_de_outro_e_voluntario_nao_acessam(self):
         self.assertEqual(self.client.get(f'/api/v1/lider/equipes/{self.midia.pk}/').status_code, 404)

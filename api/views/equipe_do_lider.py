@@ -12,6 +12,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
+from api.models import Device
 from equipe import services as equipe_services
 from equipe.models import Lideranca, MembrosEquipe
 from escala.models import Escala, Funcao
@@ -41,7 +42,10 @@ class EquipeDoLiderView(LiderView):
         return get_object_or_404(self.equipes(), pk=pk)
 
     def get(self, request, pk):
-        """Funções (com quantas escalas cada uma tem), líderes, integrantes e candidaturas da equipe."""
+        """Funções (com quantas escalas cada uma tem), líderes, integrantes e candidaturas da equipe.
+
+        Cada integrante diz se recebe as notificações do app (`sem_app`) e se tem e-mail.
+        """
         equipe = self.get_equipe(pk)
         funcoes = (Funcao.objects.filter(equipe=equipe).annotate(escalas=Count('escala')).order_by('nome'))
         liderancas = list(Lideranca.objects.filter(equipe=equipe).select_related('usuario'))
@@ -52,6 +56,10 @@ class EquipeDoLiderView(LiderView):
             .filter(funcao__equipe=equipe, usuario__in=[m.usuario_id for m in membros if m.aprovado],
                     evento__data_inicio__gte=timezone.now())
             .values('usuario_id').annotate(n=Count('id')).values_list('usuario_id', 'n')
+        )
+        com_app = set(
+            Device.objects.filter(ativo=True, usuario__in=[m.usuario_id for m in membros if m.aprovado])
+            .values_list('usuario_id', flat=True)
         )
         nome = lambda u: (u.get_full_name() or u.username).lower()  # noqa: E731
         return Response({
@@ -65,7 +73,10 @@ class EquipeDoLiderView(LiderView):
             ],
             'integrantes': [
                 {'id': m.pk, 'pessoa': _pessoa(m.usuario), 'lider': m.usuario_id in lideres,
-                 'escalas_futuras': futuras.get(m.usuario_id, 0)}
+                 'escalas_futuras': futuras.get(m.usuario_id, 0),
+                 # Sem aparelho ativo, a pessoa não recebe os avisos do app; com e-mail, o pedido para
+                 # confirmar a escala e o de disponibilidade chegam por lá.
+                 'sem_app': m.usuario_id not in com_app, 'tem_email': bool(m.usuario.email)}
                 for m in sorted((m for m in membros if m.aprovado), key=lambda m: nome(m.usuario))
             ],
             'pendentes': [

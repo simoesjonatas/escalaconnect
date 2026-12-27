@@ -6,6 +6,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { ChipsDeEscolha } from '../../../lib/formulario-lider';
 import { MudancaNaEquipe, useEquipeDoLider, useMudarEquipe, useOpcoesDeEventos } from '../../../lib/hooks';
 import { useTema } from '../../../lib/tema';
+import { EquipeDoLider } from '../../../lib/types';
 import {
   Avatar,
   Botao,
@@ -74,6 +75,17 @@ function Linha({
   );
 }
 
+/** 'Líder' ou 'N escalas pela frente', e se a pessoa está sem as notificações do app. */
+function detalheDoIntegrante(i: EquipeDoLider['integrantes'][number]) {
+  const base = i.lider
+    ? 'Líder'
+    : i.escalas_futuras
+      ? `${i.escalas_futuras} escala${i.escalas_futuras === 1 ? '' : 's'} pela frente`
+      : '';
+  if (!i.sem_app) return base || undefined;
+  return base ? `${base} · sem notificações do app` : 'Sem notificações do app';
+}
+
 type Edicao = { tipo: 'equipe' | 'nova-funcao' | 'funcao'; id?: number; nome: string; escalas?: number };
 
 /**
@@ -88,7 +100,12 @@ export default function GerenciarEquipe() {
   const mudar = useMudarEquipe();
   const { cores } = useTema();
   const [edicao, setEdicao] = useState<Edicao | null>(null);
+  const [verSemApp, setVerSemApp] = useState(false);
   const dados = consulta.data;
+  // Quem também não tem e-mail não recebe nenhum aviso: vem primeiro.
+  const semApp = (dados?.integrantes.filter((i) => i.sem_app) ?? []).sort(
+    (a, b) => Number(!!a.tem_email) - Number(!!b.tem_email),
+  );
 
   function executar(mudanca: MudancaNaEquipe, depois?: () => void) {
     mudar.mutate(mudanca, { onSuccess: () => depois?.() });
@@ -145,6 +162,7 @@ export default function GerenciarEquipe() {
             aoTocar={(id) => {
               setEscolhida(id);
               setEdicao(null);
+              setVerSemApp(false);
             }}
           />
         </Cartao>
@@ -196,6 +214,40 @@ export default function GerenciarEquipe() {
             </Cartao>
           )}
           {!edicao && <Erro erro={mudar.error} />}
+
+          {!edicao && semApp.length > 0 && (
+            <Grupo titulo="Notificações do app">
+              <ItemDeGrupo
+                icone="notifications-off-outline"
+                titulo={
+                  semApp.length === 1 ? '1 pessoa sem as notificações' : `${semApp.length} pessoas sem as notificações`
+                }
+                aoTocar={() => setVerSemApp(!verSemApp)}
+                direita={
+                  <Ionicons name={verSemApp ? 'chevron-up' : 'chevron-down'} size={18} color={cores.textoSuave} />
+                }
+              />
+              {verSemApp && (
+                <>
+                  <View style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: cores.borda }}>
+                    <Suave style={{ fontSize: 13 }}>
+                      Sem o app (ou com as notificações desligadas), a pessoa não fica sabendo na hora da escala, dos
+                      lembretes e dos pedidos. Peça para instalar o app, entrar com a conta e permitir as notificações.
+                    </Suave>
+                  </View>
+                  {semApp.map((i) => (
+                    <Linha
+                      key={i.id}
+                      inicio={<Avatar nome={i.pessoa.nome} />}
+                      titulo={i.pessoa.nome}
+                      detalhe={i.tem_email ? 'Só os pedidos chegam por e-mail' : 'Sem e-mail: não recebe nenhum aviso'}
+                      aoTocar={() => router.push({ pathname: '/lider/pessoa/[id]', params: { id: i.pessoa.id } })}
+                    />
+                  ))}
+                </>
+              )}
+            </Grupo>
+          )}
 
           <Grupo titulo="Funções">
             {dados.funcoes.map((f) => (
@@ -266,13 +318,7 @@ export default function GerenciarEquipe() {
                 inicio={<Avatar nome={i.pessoa.nome} />}
                 titulo={i.pessoa.nome}
                 aoTocar={() => router.push({ pathname: '/lider/pessoa/[id]', params: { id: i.pessoa.id } })}
-                detalhe={
-                  i.lider
-                    ? 'Líder'
-                    : i.escalas_futuras
-                      ? `${i.escalas_futuras} escala${i.escalas_futuras === 1 ? '' : 's'} pela frente`
-                      : undefined
-                }
+                detalhe={detalheDoIntegrante(i)}
                 acao={
                   i.lider
                     ? undefined

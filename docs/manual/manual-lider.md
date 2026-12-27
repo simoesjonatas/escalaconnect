@@ -230,6 +230,7 @@ Toque na linha para editar ou **Excluir linha**. Mudam só os cultos futuros que
 - **Funções:** criar, renomear e excluir (só funções que ainda não têm escalas, para não perder o histórico).
 - **Líderes:** ver e remover lideranças. Para **adicionar** um líder, fale com a administração.
 - **Integrantes:** **Adicionar integrante** (busque pelo nome) e remover. Ao remover alguém, as escalas já marcadas continuam — troque a pessoa no culto se precisar. Tocar no integrante abre **os dias que ele marcou** (seção 4).
+- **Notificações do app:** quem da equipe não recebe as notificações (não instalou o app, não entrou com a conta ou desligou as notificações). Toque para ver a lista. Quem tem e-mail recebe por lá só os pedidos (confirmar a escala e marcar a disponibilidade); quem não tem e-mail não recebe nenhum aviso e aparece primeiro. Peça para instalar o app e permitir as notificações.
 - Pedidos para entrar na equipe aparecem em **Pendências**.
 
 <p align="center"><img src="img/lider-equipe.png" width="260"></p>

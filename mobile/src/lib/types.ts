@@ -317,7 +317,15 @@ export type EquipeDoLider = {
   /** `escalas`: quantas escalas usam a função; com alguma, não dá para excluir pelo app. */
   funcoes: { id: number; nome: string; escalas: number }[];
   lideres: { id: number; pessoa: Pessoa; sou_eu: boolean }[];
-  integrantes: { id: number; pessoa: Pessoa; lider: boolean; escalas_futuras: number }[];
+  /** `sem_app`: sem aparelho com as notificações do app; `tem_email`: os pedidos chegam por e-mail. */
+  integrantes: {
+    id: number;
+    pessoa: Pessoa;
+    lider: boolean;
+    escalas_futuras: number;
+    sem_app?: boolean;
+    tem_email?: boolean;
+  }[];
   pendentes: { id: number; pessoa: Pessoa }[];
 };
 
