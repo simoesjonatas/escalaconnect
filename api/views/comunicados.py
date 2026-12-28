@@ -40,7 +40,7 @@ def _numeros(comunicado):
 
 class DestinosView(APIView):
     """Para onde a pessoa pode mandar, com quantos recebem e quantos no app (o resto vai por e-mail)."""
-    permission_classes = [Lider]
+    permission_classes = [*APIView.permission_classes, Lider]
 
     def get(self, request):
         return Response({'destinos': comunicados.destinos(request.user),
@@ -49,7 +49,7 @@ class DestinosView(APIView):
 
 class ComunicadosView(APIView):
     """GET: os comunicados que a pessoa mandou. POST: envia um novo."""
-    permission_classes = [Lider]
+    permission_classes = [*APIView.permission_classes, Lider]
 
     def get(self, request):
         enviados = (Comunicado.objects.filter(autor=request.user).select_related('autor', 'equipe')

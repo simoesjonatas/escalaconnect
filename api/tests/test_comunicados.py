@@ -76,6 +76,11 @@ class EnviarTests(ComunicadoTestCase):
         self.assertEqual({m['to'] for m in self.mensagens()}, {TOKEN_LIDER, OUTRO_TOKEN})
         self.assertEqual(self.enviar(self.admin, equipe_id=self.som.pk).status_code, 201)  # admin: qualquer equipe
 
+    def test_sem_login_401(self):
+        self.client.credentials()
+        for rota in (URL, f'{URL}destinos/', f'{URL}1/'):
+            self.assertEqual(self.client.get(rota).status_code, 401)
+
     def test_titulo_e_texto_obrigatorios_e_limite(self):
         self.assertEqual(self.enviar(self.lider, texto='   ').status_code, 400)
         self.assertEqual(self.enviar(self.lider, texto='x' * 1001).status_code, 400)
