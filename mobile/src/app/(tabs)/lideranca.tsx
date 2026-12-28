@@ -16,20 +16,7 @@ import {
 import { AcaoDoLider, useAcaoDoLider, useCultos, usePendenciasDoLider, useVagas } from '../../lib/hooks';
 import { Cores, useTema } from '../../lib/tema';
 import { ContagemDoCulto, Culto, EscalaDaEquipe, PendenciasDoLider, Pessoa, Vaga } from '../../lib/types';
-import {
-  Botao,
-  Cartao,
-  Erro,
-  Estado,
-  Etiqueta,
-  Grupo,
-  ItemDeGrupo,
-  Linha,
-  Segmentos,
-  Suave,
-  Subtitulo,
-  Tela,
-} from '../../lib/ui';
+import { Botao, Cartao, Erro, Estado, Etiqueta, Linha, Segmentos, Suave, Subtitulo, Tela } from '../../lib/ui';
 
 type Aba = 'pendencias' | 'cultos' | 'vagas';
 
@@ -241,6 +228,16 @@ export default function Lideranca() {
   const daPendencia = filtrarPendencias(lista, equipe, tipoDaPendencia);
   const doCulto = filtrarCultos(cultos.data ?? [], equipe, quando, situacaoDoCulto);
   const daVaga = filtrarVagas(vagas.data ?? [], equipe, quando, situacaoDaVaga);
+  // Resumo do topo: o que pede atenção, com atalho para a aba (e os filtros) certa.
+  const estaSemana = filtrosDePeriodo<Culto>((c) => c.data_inicio).find((f) => f.valor === 'semana')!;
+  const aConfirmar = cultos.data?.filter(estaSemana.aplica).reduce((total, c) => total + c.pendentes, 0);
+  function verAConfirmar() {
+    setEscolhida('cultos');
+    setEquipe(TODOS);
+    setQuando('semana');
+    setSituacaoDoCulto('confirmar');
+  }
+
   function limparFiltros() {
     setEquipe(TODOS);
     setQuando(TODOS);
@@ -276,6 +273,23 @@ export default function Lideranca() {
 
   return (
     <Tela aoAtualizar={() => consulta.refetch()}>
+      <Resumo
+        itens={[
+          {
+            numero: pendencias.data ? lista.length : undefined,
+            rotulo: lista.length === 1 ? 'pendência' : 'pendências',
+            cor: cores.perigo,
+            aoTocar: () => setEscolhida('pendencias'),
+          },
+          {
+            numero: vagas.data?.length,
+            rotulo: vagas.data?.length === 1 ? 'vaga' : 'vagas',
+            cor: cores.pendente,
+            aoTocar: () => setEscolhida('vagas'),
+          },
+          { numero: aConfirmar, rotulo: 'a confirmar\nesta semana', cor: cores.texto, aoTocar: verAConfirmar },
+        ]}
+      />
       <Segmentos
         opcoes={[
           { valor: 'pendencias', rotulo: 'Pendências', total: lista.length },
@@ -307,6 +321,7 @@ export default function Lideranca() {
               total={lista.length}
               mostrando={daPendencia.lista.length}
               aoLimpar={limparFiltros}
+              recolhivel
             />
           )}
           {daPendencia.lista.map((item) => {
@@ -327,43 +342,6 @@ export default function Lideranca() {
 
       {aba === 'cultos' && (
         <>
-          <Grupo titulo="Ferramentas">
-            <ItemDeGrupo
-              icone="paper-plane-outline"
-              titulo="Disponibilidade da equipe"
-              aoTocar={() => router.push('/lider/disponibilidade')}
-            />
-            <ItemDeGrupo
-              icone="add-circle-outline"
-              titulo="Criar evento"
-              aoTocar={() => router.push('/lider/evento/novo')}
-            />
-            <ItemDeGrupo
-              icone="calendar-outline"
-              titulo="Gerar eventos em massa"
-              aoTocar={() => router.push('/lider/evento/em-massa')}
-            />
-            <ItemDeGrupo
-              icone="layers-outline"
-              titulo="Funções em eventos"
-              aoTocar={() => router.push('/lider/evento/funcoes')}
-            />
-            <ItemDeGrupo
-              icone="repeat-outline"
-              titulo="Escala fixa"
-              aoTocar={() => router.push('/lider/escala-fixa')}
-            />
-            <ItemDeGrupo
-              icone="document-text-outline"
-              titulo="Escala em PDF"
-              aoTocar={() => router.push('/lider/pdf')}
-            />
-            <ItemDeGrupo
-              icone="settings-outline"
-              titulo="Gerenciar equipe"
-              aoTocar={() => router.push('/lider/equipe')}
-            />
-          </Grupo>
           <Estado
             consulta={cultos}
             vazio={cultos.data?.length === 0 && 'Nenhum culto com escala da sua equipe nos próximos 60 dias.'}
@@ -379,6 +357,7 @@ export default function Lideranca() {
             total={cultos.data?.length ?? 0}
             mostrando={doCulto.lista.length}
             aoLimpar={limparFiltros}
+            recolhivel
           />
           {doCulto.lista.map((culto) => (
             <LinhaDeCulto key={culto.id} culto={culto} contagem={doCulto.contagem(culto)} />
@@ -400,6 +379,7 @@ export default function Lideranca() {
             total={vagas.data?.length ?? 0}
             mostrando={daVaga.lista.length}
             aoLimpar={limparFiltros}
+            recolhivel
           />
           {daVaga.lista.map((vaga) => (
             <Linha
@@ -481,23 +461,68 @@ function CartaoDePendencia({
   );
 }
 
+/** Três números no topo da aba (pendências, vagas, a confirmar esta semana); tocar leva à aba certa. */
+function Resumo({
+  itens,
+}: {
+  itens: { numero: number | undefined; rotulo: string; cor: string; aoTocar: () => void }[];
+}) {
+  const { cores } = useTema();
+  return (
+    <Cartao style={{ flexDirection: 'row', paddingVertical: 10, paddingHorizontal: 4, gap: 0 }}>
+      {itens.map((item, i) => (
+        <Pressable
+          key={i}
+          onPress={item.aoTocar}
+          accessibilityRole="button"
+          accessibilityLabel={`${item.numero ?? 'carregando'} ${item.rotulo.replace('\n', ' ')}`}
+          style={({ pressed }) => [
+            { flex: 1, alignItems: 'center', gap: 2 },
+            i > 0 && { borderLeftWidth: 1, borderLeftColor: cores.borda },
+            pressed && { opacity: 0.6 },
+          ]}>
+          <Text style={{ fontSize: 22, fontWeight: '700', color: item.numero ? item.cor : cores.textoSuave }}>
+            {item.numero ?? '–'}
+          </Text>
+          <Suave style={{ fontSize: 12, lineHeight: 15, textAlign: 'center' }}>{item.rotulo}</Suave>
+        </Pressable>
+      ))}
+    </Cartao>
+  );
+}
+
+/** Um culto na lista: nome, dia, confirmadas e etiquetas coloridas com o que falta. */
 function LinhaDeCulto({ culto, contagem }: { culto: Culto; contagem: ContagemDoCulto }) {
   const { cores } = useTema();
   const completo = !contagem.pendentes && !contagem.vagas;
   const escalados = contagem.total - contagem.vagas;
-  const resumo = [
-    escalados ? `${contagem.confirmadas}/${escalados} confirmadas` : null,
-    contagem.vagas ? `${contagem.vagas} vaga${contagem.vagas === 1 ? '' : 's'}` : null,
+  const detalhe = [
+    diaCurto(culto.data_inicio),
+    escalados ? `${contagem.confirmadas} de ${escalados} confirmada${escalados === 1 ? '' : 's'}` : null,
   ]
     .filter(Boolean)
     .join(' · ');
   return (
-    <Linha
-      titulo={culto.nome}
-      detalhe={diaCurto(culto.data_inicio)}
-      status={completo ? 'Todos confirmados 🙌' : resumo}
-      corStatus={completo ? cores.confirmada : cores.pendente}
-      aoTocar={() => abrirCulto(culto.id)}
-    />
+    <Pressable
+      onPress={() => abrirCulto(culto.id)}
+      accessibilityRole="button"
+      style={({ pressed }) => pressed && { opacity: 0.7 }}>
+      <Cartao style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <View style={{ gap: 2 }}>
+            <Subtitulo>{culto.nome}</Subtitulo>
+            <Suave>{detalhe}</Suave>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {contagem.vagas > 0 && (
+              <Etiqueta texto={`${contagem.vagas} vaga${contagem.vagas === 1 ? '' : 's'}`} cor={cores.perigo} />
+            )}
+            {contagem.pendentes > 0 && <Etiqueta texto={`${contagem.pendentes} a confirmar`} cor={cores.pendente} />}
+            {completo && <Etiqueta texto="Tudo confirmado" cor={cores.confirmada} />}
+          </View>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={cores.textoSuave} />
+      </Cartao>
+    </Pressable>
   );
 }

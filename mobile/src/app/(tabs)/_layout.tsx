@@ -16,6 +16,21 @@ const icone =
   ({ color, size }: { color: ColorValue; size: number }) => <Ionicons name={nome} color={color} size={size} />;
 
 /** Sino do Início: abre a caixa de avisos e mostra quantos não foram lidos. */
+/** Botão no topo da aba Liderança: abre as Ferramentas (criar evento, escala fixa, PDF…). */
+function BotaoDeFerramentas() {
+  const { cores } = useTema();
+  return (
+    <Pressable
+      onPress={() => router.push('/lider/ferramentas')}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel="Ferramentas"
+      style={({ pressed }) => [{ marginHorizontal: 16 }, pressed && { opacity: 0.6 }]}>
+      <Ionicons name="construct-outline" size={23} color={cores.primaria} />
+    </Pressable>
+  );
+}
+
 function Sino({ naoLidos }: { naoLidos: number }) {
   const { cores } = useTema();
   return (
@@ -103,6 +118,7 @@ export default function TabsLayout() {
             tabBarIcon: icone('people-outline'),
             tabBarBadge: pendenciasLider > 0 ? contador(pendenciasLider) : undefined,
             tabBarBadgeStyle: seloDe(pendenciasLider),
+            headerRight: () => <BotaoDeFerramentas />,
           }}
         />
         <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: icone('person-outline') }} />

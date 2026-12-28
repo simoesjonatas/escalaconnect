@@ -21,7 +21,14 @@ A aba **Liderança** tem três partes:
 
 <p align="center"><img src="img/lider-pendencias.png" width="250"> <img src="img/lider-cultos.png" width="250"></p>
 
-Na parte **Cultos** ficam as **Ferramentas**: disponibilidade da equipe, criar eventos, gerar eventos em massa, funções em eventos, **escala fixa**, escala em PDF e gerenciar equipe.
+No topo da aba, um **resumo** mostra quantas **pendências** e **vagas** você tem e quantas pessoas faltam **confirmar esta semana**. Toque num número para ir direto à parte certa.
+
+Cada culto mostra etiquetas coloridas com o que falta: **vagas** (vermelho), **a confirmar** (laranja) ou **Tudo confirmado** (verde). Os **filtros** (equipe, período, situação) ficam recolhidos numa linha só: toque em **Filtrar** para abrir. Fechado, ele mostra o que está filtrado.
+
+As **Ferramentas** ficam no botão de ferramentas (🛠) no canto de cima da aba, agrupadas em:
+- **Eventos:** criar evento, gerar eventos em massa, funções em eventos;
+- **Escala:** **escala fixa**, escala em PDF;
+- **Equipe:** disponibilidade da equipe, gerenciar equipe.
 
 ---
 

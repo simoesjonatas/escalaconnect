@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { addMonths, addWeeks, endOfMonth, endOfWeek, isWithinInterval, startOfMonth, startOfWeek } from 'date-fns';
-import { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { useTema } from './tema';
 import { Cartao, Opcoes, Rotulo, Subtitulo, Suave } from './ui';
@@ -31,33 +31,70 @@ export function aplicar<T>(itens: T[], ...ativos: (Filtro<T> | undefined)[]) {
   return ativos.reduce((lista, f) => (f ? lista.filter(f.aplica) : lista), itens);
 }
 
-/** Cartão "Filtrar …" com funil e "Limpar filtros" (mesmo visual do registro de disponibilidade). */
+/**
+ * Cartão "Filtrar …" com funil e "Limpar filtros" (mesmo visual do registro de disponibilidade).
+ *
+ * `resumo` (ex.: "Esta semana · Com vagas") deixa o cartão recolhido: só a linha do título com o que
+ * está filtrado, e as opções abrem ao tocar (aba Liderança, para os cultos aparecerem logo).
+ */
 export function CaixaDeFiltros({
   titulo,
   filtrando,
   aoLimpar,
+  resumo,
   children,
 }: {
   titulo: string;
   filtrando: boolean;
   aoLimpar: () => void;
+  resumo?: string;
   children: ReactNode;
 }) {
   const { cores } = useTema();
+  const recolhivel = resumo !== undefined;
+  const [aberto, setAberto] = useState(false);
+  const mostrar = !recolhivel || aberto;
+  const limpar = filtrando && mostrar && (
+    <Pressable onPress={aoLimpar} hitSlop={8} accessibilityRole="button">
+      <Suave style={{ color: cores.primaria, fontWeight: '600' }}>Limpar filtros</Suave>
+    </Pressable>
+  );
+  const cabecalho = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        <Ionicons name="funnel-outline" size={18} color={filtrando ? cores.primaria : cores.texto} />
+        <Subtitulo>{titulo}</Subtitulo>
+      </View>
+      {recolhivel ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+          {limpar || (
+            <Text
+              numberOfLines={1}
+              style={{ flexShrink: 1, fontSize: 14, color: filtrando ? cores.primaria : cores.textoSuave }}>
+              {resumo}
+            </Text>
+          )}
+          <Ionicons name={aberto ? 'chevron-up' : 'chevron-down'} size={18} color={cores.textoSuave} />
+        </View>
+      ) : (
+        limpar
+      )}
+    </View>
+  );
   return (
     <Cartao style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Ionicons name="funnel-outline" size={18} color={cores.texto} />
-          <Subtitulo>{titulo}</Subtitulo>
-        </View>
-        {filtrando && (
-          <Pressable onPress={aoLimpar} hitSlop={8} accessibilityRole="button">
-            <Suave style={{ color: cores.primaria, fontWeight: '600' }}>Limpar filtros</Suave>
-          </Pressable>
-        )}
-      </View>
-      {children}
+      {recolhivel ? (
+        <Pressable
+          onPress={() => setAberto((a) => !a)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: aberto }}
+          accessibilityLabel={`${titulo}: ${resumo}`}>
+          {cabecalho}
+        </Pressable>
+      ) : (
+        cabecalho
+      )}
+      {mostrar && children}
     </Cartao>
   );
 }
@@ -109,7 +146,10 @@ export function Chips<T>({
 }
 
 /** Uma opção por equipe que aparece na lista, em ordem alfabética. */
-export function filtrosDeEquipe<T>(equipes: [number, string][], daEquipe: (item: T, id: number) => boolean): Filtro<T>[] {
+export function filtrosDeEquipe<T>(
+  equipes: [number, string][],
+  daEquipe: (item: T, id: number) => boolean,
+): Filtro<T>[] {
   return [...new Map(equipes)]
     .sort(([, a], [, b]) => a.localeCompare(b))
     .map(([id, nome]) => ({ valor: String(id), rotulo: nome, aplica: (item: T) => daEquipe(item, id) }));
@@ -125,6 +165,7 @@ export function CartaoDeFiltros<T>({
   total,
   mostrando,
   aoLimpar,
+  recolhivel,
 }: {
   titulo: string;
   nome: string;
@@ -132,24 +173,38 @@ export function CartaoDeFiltros<T>({
   total: number;
   mostrando: number;
   aoLimpar: () => void;
+  /** Começa recolhido, mostrando só o que está filtrado. */
+  recolhivel?: boolean;
 }) {
   if (total === 0) return null;
   const filtrando = linhas.some((l) => l.escolha.ativo);
+  const ativos = linhas.flatMap((l) => (l.escolha.ativo ? [l.escolha.ativo.rotulo] : []));
   return (
     <>
       {linhas.some((l) => l.escolha.uteis.length > 0) && (
-        <CaixaDeFiltros titulo={titulo} filtrando={filtrando} aoLimpar={aoLimpar}>
+        <CaixaDeFiltros
+          titulo={titulo}
+          filtrando={filtrando}
+          aoLimpar={aoLimpar}
+          resumo={recolhivel ? (ativos.length ? ativos.join(' · ') : 'Todos') : undefined}>
           {linhas.map((linha) => (
             <Chips key={linha.titulo} {...linha} />
           ))}
         </CaixaDeFiltros>
       )}
-      <Suave>{filtrando ? `Mostrando ${mostrando} de ${total} ${nome}` : `${total} ${nome}`}</Suave>
+      <Suave>
+        {filtrando
+          ? `Mostrando ${mostrando} de ${total} ${nome}`
+          : `${total} ${total === 1 ? nome.replace(/s$/, '') : nome}`}
+      </Suave>
     </>
   );
 }
 
-const semana = (data: Date) => ({ start: startOfWeek(data, { weekStartsOn: 1 }), end: endOfWeek(data, { weekStartsOn: 1 }) });
+const semana = (data: Date) => ({
+  start: startOfWeek(data, { weekStartsOn: 1 }),
+  end: endOfWeek(data, { weekStartsOn: 1 }),
+});
 const mes = (data: Date) => ({ start: startOfMonth(data), end: endOfMonth(data) });
 
 /** Esta semana (segunda a domingo), a próxima, este mês e o próximo. */
