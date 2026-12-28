@@ -33,6 +33,11 @@ export default function Ferramentas() {
           titulo="Disponibilidade da equipe"
           aoTocar={() => router.push('/lider/disponibilidade')}
         />
+        <ItemDeGrupo
+          icone="megaphone-outline"
+          titulo="Mandar comunicado"
+          aoTocar={() => router.push('/lider/comunicados')}
+        />
         <ItemDeGrupo icone="settings-outline" titulo="Gerenciar equipe" aoTocar={() => router.push('/lider/equipe')} />
       </Grupo>
     </Tela>

@@ -28,7 +28,7 @@ Cada culto mostra etiquetas coloridas com o que falta: **vagas** (vermelho), **a
 As **Ferramentas** ficam no botão de ferramentas (🛠) no canto de cima da aba, agrupadas em:
 - **Eventos:** criar evento, gerar eventos em massa, funções em eventos;
 - **Escala:** **escala fixa**, escala em PDF;
-- **Equipe:** disponibilidade da equipe, gerenciar equipe.
+- **Equipe:** disponibilidade da equipe, **mandar comunicado**, gerenciar equipe.
 
 ---
 
@@ -246,6 +246,16 @@ Toque na linha para editar ou **Excluir linha**. Mudam só os cultos futuros que
 **Chat do culto:** na tela do culto (e na sua escala, se estiver escalado), **Chat do culto** abre a conversa do culto inteiro e a da sua equipe. Você participa das conversas das equipes que lidera mesmo sem estar escalado, e pode apagar mensagens (toque e segure) na conversa da sua equipe e na do culto. Como os voluntários, pode silenciar os avisos de cada conversa, marcar alguém com **@** e responder uma mensagem arrastando-a para a direita (quem é marcado ou respondido é avisado na hora, mesmo com a conversa silenciada). Veja os detalhes no Manual do Voluntário.
 
 <p align="center"><img src="img/lider-equipe.png" width="260"></p>
+
+### Mandar comunicado
+**Ferramentas → Mandar comunicado → Escrever comunicado**: um recado para todos da equipe (ex.: ensaio, mudança de horário, uniforme).
+1. Se você lidera mais de uma equipe, escolha **para quem** vai.
+2. Escreva o **título** e a **mensagem** (até 1.000 caracteres).
+3. Toque em **Enviar comunicado**. O app mostra quantas pessoas vão receber, quantas no celular e quantas por e-mail, e pede para confirmar. Depois de enviado, não dá para desfazer.
+
+Recebem os integrantes aprovados e os outros líderes da equipe. Quem tem o app recebe a **notificação** (mesmo que tenha silenciado o chat), e o comunicado fica no **sino**. Quem não tem o app recebe por **e-mail**. Na lista **Enviados** você vê quantos já abriram no app.
+
+A **administração** também pode mandar comunicados para **todos do app** ou **só para os líderes**.
 
 ---
 

@@ -167,6 +167,9 @@ function Telas({ estado }: { estado: EstadoDaSessao }) {
         <Stack.Screen name="lider/vaga/[id]" options={{ title: 'Escalar na vaga', ...comAtalhoDaLideranca }} />
         <Stack.Screen name="lider/culto/[id]" options={{ title: 'Culto', ...comAtalhoDaLideranca }} />
         <Stack.Screen name="lider/ferramentas" options={{ title: 'Ferramentas' }} />
+        <Stack.Screen name="lider/comunicados" options={{ title: 'Comunicados' }} />
+        <Stack.Screen name="lider/comunicado/novo" options={{ title: 'Escrever comunicado' }} />
+        <Stack.Screen name="comunicado/[id]" options={{ title: 'Comunicado' }} />
         <Stack.Screen name="lider/disponibilidade" options={{ title: 'Disponibilidade da equipe' }} />
         <Stack.Screen name="lider/pessoa/[id]" options={{ title: 'Dias que marcou', ...comAtalhoDaLideranca }} />
         <Stack.Screen name="lider/evento/novo" options={{ title: 'Criar evento' }} />

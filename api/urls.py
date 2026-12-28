@@ -5,7 +5,7 @@ from disponivel.services import disponibilidades
 from ocupado.services import indisponibilidades
 
 from .views import (
-    avisos, chat, conta, devices, equipe_do_lider, equipes, escala_fixa, escalas, eventos, eventos_do_lider, lideranca,
+    avisos, chat, comunicados, conta, devices, equipe_do_lider, equipes, escala_fixa, escalas, eventos, eventos_do_lider, lideranca,
     novidades, periodos,
 )
 from .views.auth import CadastroView, LoginView, LogoutAllView, LogoutView, RecuperarSenhaView
@@ -56,6 +56,9 @@ urlpatterns = [
     path('escalas/<int:pk>/equipe/', escalas.ColegasView.as_view(), name='api_escala_equipe'),
     path('avisos/', avisos.AvisoListView.as_view(), name='api_avisos'),
     path('avisos/ler/', avisos.LerAvisosView.as_view(), name='api_avisos_ler'),
+    path('comunicados/', comunicados.ComunicadosView.as_view(), name='api_comunicados'),
+    path('comunicados/destinos/', comunicados.DestinosView.as_view(), name='api_comunicados_destinos'),
+    path('comunicados/<int:pk>/', comunicados.ComunicadoView.as_view(), name='api_comunicado'),
     path('vagas/', escalas.VagaAbertaListView.as_view(), name='api_vagas'),
     path('vagas/<int:pk>/oferta/', escalas.OfertaView.as_view(), name='api_vaga_oferta'),
 

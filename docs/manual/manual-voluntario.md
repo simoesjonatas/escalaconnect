@@ -158,6 +158,8 @@ Permita as notificações quando o app pedir — é por elas que chegam os lembr
 
 Sem as notificações do app, o pedido de confirmação chega por **e-mail** (3 dias antes e na véspera), enquanto você não confirmar.
 
+**Comunicados:** o líder da sua equipe (ou a administração) pode mandar um recado para todos. Ele chega como notificação, fica no **sino**, e tocar nele abre o texto inteiro. Quem não tem o app recebe o comunicado por **e-mail**.
+
 ### Se as notificações estiverem desativadas
 O app confere sozinho se o celular está bloqueando as notificações. Quando estão bloqueadas, o **Início** mostra o cartão **Notificações desativadas**:
 - **Ativar notificações:** o celular pergunta se pode enviar notificações. Toque em **Permitir**.

@@ -22,6 +22,9 @@ import {
   EventoComEquipe,
   EventoParaEditar,
   EventoEditavel,
+  Comunicado,
+  DestinosDoComunicado,
+  NovoComunicado,
   EventosEmMassa,
   Historico,
   Home,
@@ -558,5 +561,43 @@ export function useAcaoNoChat(eventoId: number, equipeId: number | null) {
       );
     },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['chat', eventoId] }),
+  });
+}
+
+// ── Comunicados (líder → equipe; admin → todos ou só líderes) ──
+
+export const useDestinosDoComunicado = () =>
+  useQuery({
+    queryKey: ['comunicados', 'destinos'],
+    queryFn: () => api<DestinosDoComunicado>('GET', '/comunicados/destinos/'),
+  });
+
+/** Os comunicados que a pessoa mandou, com quantos receberam e abriram. */
+export const useComunicadosEnviados = () =>
+  useQuery({
+    queryKey: ['comunicados', 'enviados'],
+    queryFn: () => api<{ comunicados: Comunicado[] }>('GET', '/comunicados/'),
+  });
+
+/** Um comunicado recebido ou mandado; abrir marca como lido (e o aviso do sino também). */
+export function useComunicado(id: number) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: ['comunicados', id],
+    queryFn: async () => {
+      const comunicado = await api<Comunicado>('GET', `/comunicados/${id}/`);
+      // O aviso dele no sino ficou lido: atualiza a caixa e o número do sino no Início.
+      void queryClient.invalidateQueries({ queryKey: ['avisos'] });
+      void queryClient.invalidateQueries({ queryKey: ['home'] });
+      return comunicado;
+    },
+  });
+}
+
+export function useEnviarComunicado() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (comunicado: NovoComunicado) => api<Comunicado>('POST', '/comunicados/', comunicado),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['comunicados', 'enviados'] }),
   });
 }

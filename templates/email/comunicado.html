@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <style>
+    body{font-family:Arial,sans-serif;line-height:1.6;color:#333;background:#f4f4f4;padding:20px}
+    .container{background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,.1);max-width:600px;margin:0 auto}
+    .logo-container{text-align:center;margin-bottom:20px}
+    img.logo{max-width:200px}
+    h2{font-size:20px;margin:0 0 4px}
+    .de{color:#666;font-size:14px;margin:0 0 16px}
+    .texto{background:#f8f8f8;border:1px solid #ddd;border-radius:6px;padding:12px 16px}
+    .muted{color:#666;font-size:12px;margin-top:20px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo-container">
+      <img src="{{ site_url }}/static/images/logo_connect.JPG" alt="Logo PIBVP" class="logo">
+    </div>
+
+    <p>Olá {{ usuario_nome }},</p>
+    <h2>{{ titulo }}</h2>
+    <p class="de">{{ remetente }}</p>
+    <div class="texto">{{ texto|linebreaks }}</div>
+
+    <p class="muted">Você recebeu este comunicado por e-mail porque não tem o app Escala Connect no celular.
+      Com o app, os comunicados chegam como notificação.</p>
+  </div>
+</body>
+</html>

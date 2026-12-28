@@ -14,7 +14,7 @@ class AvisoSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Aviso
-        fields = ['id', 'titulo', 'corpo', 'tipo', 'escala_id', 'evento_id', 'criado_em', 'lido']
+        fields = ['id', 'titulo', 'corpo', 'tipo', 'escala_id', 'evento_id', 'comunicado_id', 'criado_em', 'lido']
 
     def get_lido(self, aviso):
         return aviso.lido_em is not None

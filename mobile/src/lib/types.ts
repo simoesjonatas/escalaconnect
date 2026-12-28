@@ -268,6 +268,8 @@ export type Aviso = {
   escala_id: number | null;
   /** Culto da escala (avisos de oferta abrem a tela do culto). Ausente em servidor antigo. */
   evento_id?: number | null;
+  /** Aviso de um comunicado: tocar abre o texto inteiro. Ausente em servidor antigo. */
+  comunicado_id?: number | null;
   criado_em: string;
   lido: boolean;
 };
@@ -409,4 +411,39 @@ export type MensagensDoChat = {
   silenciada: boolean;
   mensagens: MensagemDoChat[];
   pessoas: (Pessoa & { rotulo: string })[];
+};
+
+/** Para onde o líder (equipes que lidera) ou o admin (todos, só líderes) pode mandar um comunicado. */
+export type DestinoDoComunicado = {
+  para: 'equipe' | 'todos' | 'lideres';
+  equipe_id: number | null;
+  rotulo: string;
+  pessoas: number;
+  no_app: number;
+  por_email: number;
+};
+
+export type DestinosDoComunicado = { destinos: DestinoDoComunicado[]; tamanho_maximo: number };
+
+export type NovoComunicado = {
+  para: DestinoDoComunicado['para'];
+  equipe_id: number | null;
+  titulo: string;
+  texto: string;
+};
+
+export type Comunicado = {
+  id: number;
+  titulo: string;
+  texto: string;
+  /** "Equipe Som", "Todos do app" ou "Só líderes". */
+  para: string;
+  /** "Ana Souza · líder da equipe Som" ou "Ana Souza · administração". */
+  remetente: string;
+  criado_em: string;
+  /** Só para quem mandou: quantos receberam, abriram no app e foram por e-mail. */
+  meu?: boolean;
+  pessoas?: number;
+  lidos?: number;
+  por_email?: number;
 };

@@ -453,3 +453,13 @@ def apagar_chats_antigos():
     from escala.chat import apagar_conversas_antigas
 
     return apagar_conversas_antigas()
+
+
+# ── Comunicados (api/comunicados.py) ──
+
+@shared_task
+def enviar_comunicado_task(comunicado_id):
+    """Push para quem tem o app e e-mail para os outros (rodar de novo não repete aviso nem e-mail)."""
+    from .comunicados import entregar
+
+    return entregar(comunicado_id)

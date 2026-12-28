@@ -36,6 +36,8 @@ class Aviso(models.Model):
     tipo = models.CharField(max_length=40)
     purpose = models.CharField(max_length=40)
     escala = models.ForeignKey('escala.Escala', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    # Aviso de um comunicado: tocar abre o texto inteiro.
+    comunicado = models.ForeignKey('api.Comunicado', on_delete=models.CASCADE, null=True, blank=True, related_name='+')
     criado_em = models.DateTimeField(auto_now_add=True)
     lido_em = models.DateTimeField(null=True, blank=True)
 
@@ -74,3 +76,39 @@ class LeituraDeNovidades(models.Model):
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='leitura_de_novidades')
     ultima_vista = models.PositiveIntegerField(default=0, help_text='Maior id de Novidade já vista.')
     atualizada_em = models.DateTimeField(auto_now=True)
+
+
+class Comunicado(models.Model):
+    """Mensagem do líder para a equipe ou do admin para todos (ou só para os líderes).
+
+    Vai por push e fica no sino do app; quem não tem o app recebe por e-mail (api/comunicados.py).
+    """
+    PARA_EQUIPE, PARA_TODOS, PARA_LIDERES = 'equipe', 'todos', 'lideres'
+    DESTINOS = [(PARA_EQUIPE, 'Equipe'), (PARA_TODOS, 'Todos do app'), (PARA_LIDERES, 'Só líderes')]
+    TAMANHO_MAXIMO = 1000
+
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                              related_name='comunicados_enviados')
+    para = models.CharField(max_length=10, choices=DESTINOS)
+    equipe = models.ForeignKey('equipe.Equipe', on_delete=models.CASCADE, null=True, blank=True,
+                               related_name='comunicados')
+    titulo = models.CharField(max_length=120)
+    texto = models.TextField(max_length=TAMANHO_MAXIMO)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-criado_em']
+
+    def __str__(self):
+        return f"{self.criado_em:%d/%m/%Y} · {self.titulo}"
+
+
+class DestinatarioDoComunicado(models.Model):
+    """Quem recebeu o comunicado, se foi por e-mail (sem o app) e quando abriu no app."""
+    comunicado = models.ForeignKey(Comunicado, on_delete=models.CASCADE, related_name='destinatarios')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='comunicados')
+    por_email = models.BooleanField(default=False)
+    lido_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ('comunicado', 'usuario')

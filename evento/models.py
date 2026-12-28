@@ -126,6 +126,7 @@ class Notification(models.Model):
     PURPOSE_CHAT = "chat_culto"
     PURPOSE_CHAT_MENTION = "chat_mencao"
     PURPOSE_CHAT_REPLY = "chat_resposta"
+    PURPOSE_COMUNICADO = "comunicado"
 
     PURPOSE_CHOICES = [
         (PURPOSE_CONFIRM, "Confirmação de Escala"),
@@ -150,6 +151,7 @@ class Notification(models.Model):
         (PURPOSE_CHAT, "Mensagens novas no chat do culto (agrupadas)"),
         (PURPOSE_CHAT_MENTION, "Marcado com @ no chat do culto"),
         (PURPOSE_CHAT_REPLY, "Mensagem respondida no chat do culto"),
+        (PURPOSE_COMUNICADO, "Comunicado do líder ou da administração"),
     ]
 
     escala = models.ForeignKey("escala.Escala", on_delete=models.CASCADE, related_name="notifications", null=True, blank=True)
