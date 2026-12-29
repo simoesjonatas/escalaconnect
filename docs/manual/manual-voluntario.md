@@ -104,6 +104,7 @@ Na escala, toque em **Chat do culto** para conversar com quem serve no mesmo cul
 - **Toque e segure** uma mensagem para responder, copiar ou compartilhar, ou apagar uma mensagem sua. Os líderes também podem apagar mensagens.
 - Quando o culto termina, a conversa fica só para leitura e é apagada 7 dias depois.
 - Se a administração bloquear o chat do culto, as conversas ficam só para leitura até ela desbloquear.
+- **No site:** em **Minhas Escalas**, abra a escala e clique em **Chat do culto**. As conversas são as mesmas do app: para responder, clique em **Responder** embaixo da mensagem; **Enter** envia e **Shift+Enter** pula linha. As mensagens novas aparecem sozinhas, sem precisar recarregar a página.
 
 ---
 
@@ -158,7 +159,7 @@ Permita as notificações quando o app pedir — é por elas que chegam os lembr
 
 Sem as notificações do app, o pedido de confirmação chega por **e-mail** (3 dias antes e na véspera), enquanto você não confirmar.
 
-**Comunicados:** o líder da sua equipe (ou a administração) pode mandar um recado para todos. Ele chega como notificação, fica no **sino**, e tocar nele abre o texto inteiro. Quem não tem o app recebe o comunicado por **e-mail**.
+**Comunicados:** o líder da sua equipe (ou a administração) pode mandar um recado para todos. Ele chega como notificação, fica no **sino**, e tocar nele abre o texto inteiro. Quem não tem o app recebe o comunicado por **e-mail**. No site, todos os comunicados que você recebeu ficam em **Comunicados**, no menu (o número ao lado mostra os que você ainda não abriu).
 
 ### Se as notificações estiverem desativadas
 O app confere sozinho se o celular está bloqueando as notificações. Quando estão bloqueadas, o **Início** mostra o cartão **Notificações desativadas**:

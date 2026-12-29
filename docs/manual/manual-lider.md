@@ -243,7 +243,7 @@ Toque na linha para editar ou **Excluir linha**. Mudam só os cultos futuros que
 - **Notificações do app:** quem da equipe não recebe as notificações (não instalou o app, não entrou com a conta ou desligou as notificações). Toque para ver a lista. Quem tem e-mail recebe por lá só os pedidos (confirmar a escala e marcar a disponibilidade); quem não tem e-mail não recebe nenhum aviso e aparece primeiro. Peça para instalar o app e permitir as notificações.
 - Pedidos para entrar na equipe aparecem em **Pendências**.
 
-**Chat do culto:** na tela do culto (e na sua escala, se estiver escalado), **Chat do culto** abre a conversa do culto inteiro e a da sua equipe. Você participa das conversas das equipes que lidera mesmo sem estar escalado, e pode apagar mensagens (toque e segure) na conversa da sua equipe e na do culto. Como os voluntários, pode silenciar os avisos de cada conversa, marcar alguém com **@** e responder uma mensagem arrastando-a para a direita (quem é marcado ou respondido é avisado na hora, mesmo com a conversa silenciada). Veja os detalhes no Manual do Voluntário.
+**Chat do culto:** na tela do culto (e na sua escala, se estiver escalado), **Chat do culto** abre a conversa do culto inteiro e a da sua equipe. Você participa das conversas das equipes que lidera mesmo sem estar escalado, e pode apagar mensagens (toque e segure) na conversa da sua equipe e na do culto. Como os voluntários, pode silenciar os avisos de cada conversa, marcar alguém com **@** e responder uma mensagem arrastando-a para a direita (quem é marcado ou respondido é avisado na hora, mesmo com a conversa silenciada). Veja os detalhes no Manual do Voluntário. No site, o botão **Chat do culto** fica na lista de escalas do evento e na sua escala.
 
 <p align="center"><img src="img/lider-equipe.png" width="260"></p>
 
@@ -256,6 +256,8 @@ Toque na linha para editar ou **Excluir linha**. Mudam só os cultos futuros que
 Recebem os integrantes aprovados e os outros líderes da equipe. Quem tem o app recebe a **notificação** (mesmo que tenha silenciado o chat), e o comunicado fica no **sino**. Quem não tem o app recebe por **e-mail**. Na lista **Enviados** você vê quantos já abriram no app.
 
 A **administração** também pode mandar comunicados para **todos do app** ou **só para os líderes**.
+
+**Pelo site:** no menu, **Comunicados → Escrever comunicado** funciona do mesmo jeito (escolha para quem, título e mensagem, e confirme). Na mesma página ficam os comunicados que você mandou, com quantos já abriram, e os que você recebeu.
 
 ---
 

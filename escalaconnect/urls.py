@@ -25,6 +25,7 @@ from escala.views import agenda_ics, carregar_funcoes
 from equipe.views_pdf import pdf_por_link
 from usuario.views_monitor import monitoramento_uso, monitoramento_app, monitoramento_fila
 from .views_saude import saude_celery
+from .views_comunicados import comunicado_detalhe, comunicado_novo, comunicados_view
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -38,6 +39,9 @@ urlpatterns = [
     path('monitoramento/fila/', monitoramento_fila, name='monitoramento_fila'),
     path('privacidade/', privacidade, name='privacidade'),
     path('novidades/', novidades_view, name='novidades'),
+    path('comunicados/', comunicados_view, name='comunicados'),
+    path('comunicados/novo/', comunicado_novo, name='comunicado_novo'),
+    path('comunicados/<int:pk>/', comunicado_detalhe, name='comunicado_detalhe'),
     # Saúde do Celery para monitoramento externo; com e sem a barra (sem redirect 301).
     re_path(r'^healthz/celery/?$', saude_celery, name='saude_celery'),
     # Link de agenda sem login, assinado (botões "Adicionar à agenda" do app).

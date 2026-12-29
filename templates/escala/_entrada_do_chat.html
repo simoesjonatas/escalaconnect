@@ -1,0 +1,5 @@
+{% if chat %}
+<a class="btn btn-primary" href="{{ chat.url }}">
+    <i class="fa fa-comments mr-1"></i> {{ chat.titulo }}{% if chat.nao_lidas %} <span class="badge badge-light ml-1" title="{{ chat.nao_lidas }} não lida{{ chat.nao_lidas|pluralize }}">{{ chat.nao_lidas }}</span>{% endif %}
+</a>
+{% endif %}

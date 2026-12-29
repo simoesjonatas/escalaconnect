@@ -1,0 +1,322 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Chat do culto{% endblock %}
+
+{% block breadcrumb %}
+<ul class="app-breadcrumb breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'base_page' %}"><i class="fa fa-home fa-lg"></i></a></li>
+    <li class="breadcrumb-item"><a href="{% url 'minhas_escalas' %}">Minhas Escalas</a></li>
+    <li class="breadcrumb-item">Chat do culto</li>
+</ul>
+{% endblock breadcrumb %}
+
+{% block content %}
+<style>
+    /* Cores do tema (claro e escuro) de static/css/theme.css */
+    .chat-page [hidden] { display: none !important; }
+    .chat-page .chat-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .chat-page .chat-sub { color: var(--connect-muted); margin: 2px 0 0; }
+    .chat-page .chat-abas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chat-page .chat-aba { border: 1px solid var(--connect-border); border-radius: 999px; padding: 4px 14px; color: var(--connect-text); text-decoration: none; font-size: .95rem; }
+    .chat-page .chat-aba:hover { border-color: var(--connect-green); text-decoration: none; color: var(--connect-text); }
+    .chat-page .chat-aba.ativa { background: var(--connect-green); border-color: var(--connect-green); color: var(--connect-black); font-weight: 700; }
+    .chat-page .chat-badge { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 10px; background: var(--connect-green); color: var(--connect-black); font-size: .75rem; font-weight: 700; text-align: center; }
+    .chat-page .chat-controles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chat-page .chat-controles form { margin: 0; }
+    .chat-page .chat-aviso { margin-top: 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--connect-border); color: var(--connect-muted); }
+    .chat-page .chat-aviso.perigo { border-color: var(--connect-danger); color: var(--connect-danger); }
+    .chat-page #chat-lista { height: min(60vh, 560px); overflow-y: auto; padding: 8px 4px; }
+    .chat-page .chat-mensagens { display: flex; flex-direction: column; gap: 8px; }
+    .chat-page .chat-dia { align-self: center; font-size: .8rem; color: var(--connect-muted); padding: 2px 10px; border: 1px solid var(--connect-border); border-radius: 999px; margin: 6px 0; }
+    .chat-page .chat-msg { display: flex; }
+    .chat-page .chat-msg.minha { justify-content: flex-end; }
+    .chat-page .chat-balao { max-width: min(85%, 560px); background: var(--connect-surface-2); border: 1px solid var(--connect-border); border-radius: 14px; padding: 8px 12px; }
+    .chat-page .chat-msg.minha .chat-balao { border-color: var(--connect-green); }
+    .chat-page .chat-msg.destacada .chat-balao { box-shadow: 0 0 0 3px var(--connect-focus); }
+    .chat-page .chat-autor { font-weight: 700; font-size: .9rem; }
+    .chat-page .chat-rotulo { font-weight: 400; color: var(--connect-muted); }
+    .chat-page .chat-texto { white-space: normal; overflow-wrap: anywhere; }
+    .chat-page .chat-mencao { color: var(--connect-green); }
+    .chat-page .chat-citacao { display: block; border-left: 3px solid var(--connect-green); border-radius: 0; padding: 2px 8px; margin: 4px 0 6px; color: var(--connect-muted); text-decoration: none; font-size: .9rem; }
+    .chat-page .chat-citacao:hover { text-decoration: none; color: var(--connect-text); }
+    .chat-page .chat-citacao strong { display: block; color: var(--connect-text); }
+    .chat-page .chat-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 4px; font-size: .78rem; color: var(--connect-muted); }
+    .chat-page .chat-apagar { margin: 0; display: inline; }
+    .chat-page .chat-acao { background: none; border: 0; padding: 0; color: var(--connect-muted); font-size: .78rem; cursor: pointer; text-decoration: underline; }
+    .chat-page .chat-acao:hover { color: var(--connect-green); }
+    .chat-page .chat-vazio { color: var(--connect-muted); text-align: center; margin: 40px 0; }
+    .chat-page .chat-escrever { border-top: 1px solid var(--connect-border); padding-top: 10px; }
+    .chat-page .chat-respondendo { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .chat-page .chat-respondendo .chat-citacao { flex: 1; margin: 0; }
+    .chat-page .chat-sugestoes { border: 1px solid var(--connect-border); border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+    .chat-page .chat-sugestoes button { display: flex; gap: 8px; width: 100%; text-align: left; background: none; border: 0; padding: 8px 12px; color: var(--connect-text); cursor: pointer; }
+    .chat-page .chat-sugestoes button:hover, .chat-page .chat-sugestoes button.ativa { background: var(--connect-surface-3); }
+    .chat-page .chat-sugestoes small { color: var(--connect-muted); }
+    .chat-page .chat-linha { display: flex; gap: 8px; align-items: flex-end; }
+    .chat-page .chat-linha textarea { flex: 1; resize: vertical; min-height: 44px; max-height: 200px; border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 1rem; }
+    .chat-page .chat-dica { display: flex; justify-content: space-between; gap: 8px; font-size: .8rem; color: var(--connect-muted); margin-top: 4px; }
+    .chat-page .chat-erro { color: var(--connect-danger); font-size: .9rem; margin-bottom: 6px; }
+</style>
+
+<div class="container chat-page">
+    <div class="tile">
+        <div class="chat-topo">
+            <div>
+                <h3 class="mb-0">{{ evento.nome }}</h3>
+                <p class="chat-sub">{{ evento.data_inicio|date:"l, d/m/Y H:i" }}</p>
+            </div>
+        </div>
+
+        {% if abas|length > 1 %}
+        <nav class="chat-abas" aria-label="Conversas do culto">
+            {% for aba in abas %}
+            <a class="chat-aba{% if aba.ativa %} ativa{% endif %}" href="{{ aba.url }}"{% if aba.ativa %} aria-current="page"{% endif %}>
+                {{ aba.titulo }}{% if aba.nao_lidas and not aba.ativa %}<span class="chat-badge" title="{{ aba.nao_lidas }} não lida{{ aba.nao_lidas|pluralize }}">{{ aba.nao_lidas }}</span>{% endif %}
+            </a>
+            {% endfor %}
+        </nav>
+        {% endif %}
+
+        <div class="chat-controles">
+            <form method="post" action="{% url 'silenciar_chat' evento.pk %}">
+                {% csrf_token %}
+                {% if equipe %}<input type="hidden" name="equipe" value="{{ equipe.pk }}">{% endif %}
+                <input type="hidden" name="silenciada" value="{% if silenciada %}0{% else %}1{% endif %}">
+                <button type="submit" class="btn btn-secondary btn-sm">
+                    {% if silenciada %}<i class="fa fa-bell mr-1"></i> Ligar os avisos desta conversa{% else %}<i class="fa fa-bell-slash mr-1"></i> Silenciar os avisos desta conversa{% endif %}
+                </button>
+            </form>
+            {% if pode_bloquear %}
+            <form method="post" action="{% url 'bloquear_chat' evento.pk %}"
+                  {% if not bloqueado %}onsubmit="return confirm('Ninguém vai conseguir escrever nas conversas deste culto até você desbloquear. As mensagens continuam visíveis.');"{% endif %}>
+                {% csrf_token %}
+                {% if equipe %}<input type="hidden" name="equipe" value="{{ equipe.pk }}">{% endif %}
+                <input type="hidden" name="bloqueado" value="{% if bloqueado %}0{% else %}1{% endif %}">
+                <button type="submit" class="btn btn-sm {% if bloqueado %}btn-success{% else %}btn-danger{% endif %}">
+                    {% if bloqueado %}<i class="fa fa-lock-open mr-1"></i> Desbloquear o chat do culto{% else %}<i class="fa fa-lock mr-1"></i> Bloquear o chat do culto{% endif %}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        {% if silenciada %}
+        <div class="chat-aviso"><i class="fa fa-bell-slash mr-1"></i> Conversa silenciada: você só recebe aviso no app quando te marcarem com @ ou responderem uma mensagem sua.</div>
+        {% endif %}
+    </div>
+
+    <div class="tile">
+        <div id="chat-lista" aria-live="polite">
+            {% include 'escala/_mensagens_do_chat.html' %}
+        </div>
+
+        <div class="chat-escrever">
+            {% if pode_escrever %}
+            <form id="chat-form" method="post" action="{% url 'enviar_no_chat' evento.pk %}">
+                {% csrf_token %}
+                {% if equipe %}<input type="hidden" name="equipe" value="{{ equipe.pk }}">{% endif %}
+                <input type="hidden" name="resposta_a" id="chat-resposta-a" value="">
+                <div id="chat-mencoes"></div>
+                <div class="chat-erro" id="chat-erro" aria-live="polite"></div>
+                <div class="chat-respondendo" id="chat-respondendo" hidden>
+                    <div class="chat-citacao"><strong id="chat-respondendo-autor"></strong><span id="chat-respondendo-texto"></span></div>
+                    <button type="button" class="chat-acao" id="chat-cancelar-resposta" aria-label="Cancelar a resposta"><i class="fa fa-times"></i></button>
+                </div>
+                <div class="chat-sugestoes" id="chat-sugestoes" hidden></div>
+                <div class="chat-linha">
+                    <label for="chat-texto" class="sr-only">Mensagem</label>
+                    <textarea id="chat-texto" name="texto" class="form-control" rows="2" maxlength="{{ tamanho_maximo }}"
+                              placeholder="Mensagem · use @ para marcar alguém" required></textarea>
+                    <button type="submit" class="btn btn-success" id="chat-enviar"><i class="fa fa-paper-plane"></i> <span>Enviar</span></button>
+                </div>
+                <div class="chat-dica"><span>Enter envia · Shift+Enter pula linha</span><span id="chat-contador">0/{{ tamanho_maximo }}</span></div>
+            </form>
+            {% elif bloqueado and aberta %}
+            <p class="chat-vazio" style="margin: 8px 0;">O chat deste culto foi bloqueado pela administração: dá para ler, mas não para escrever.</p>
+            {% else %}
+            <p class="chat-vazio" style="margin: 8px 0;">O culto terminou: a conversa ficou só para leitura e some em {{ apaga_em|date:"d/m" }}.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{{ pessoas|json_script:"chat-pessoas" }}
+<script>
+(function () {
+    var lista = document.getElementById('chat-lista');
+    var urlDasMensagens = '{% url "mensagens_do_chat" evento.pk %}{% if equipe %}?equipe={{ equipe.pk }}{% endif %}';
+
+    // Resposta do servidor: o HTML das mensagens, ou o motivo (texto simples) quando recusa.
+    function resposta(r) {
+        return r.text().then(function (t) {
+            var simples = (r.headers.get('Content-Type') || '').indexOf('text/plain') === 0;
+            return { ok: r.ok, t: r.ok || simples ? t : 'Não deu certo. Recarregue a página e tente de novo.' };
+        });
+    }
+    function noFim() { return lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80; }
+    function irParaOFim() { lista.scrollTop = lista.scrollHeight; }
+    function assinatura(el) { var m = el.querySelector('.chat-mensagens'); return m ? m.getAttribute('data-assinatura') : ''; }
+    function trocar(html, forcarFim) {
+        var molde = document.createElement('div');
+        molde.innerHTML = html;
+        if (!forcarFim && assinatura(molde) === assinatura(lista)) return;
+        var estavaNoFim = noFim();
+        lista.innerHTML = html;
+        if (forcarFim || estavaNoFim) irParaOFim();
+    }
+    irParaOFim();
+
+    // Mensagens novas: busca a cada 10 s enquanto a aba está aberta na tela.
+    function atualizar() {
+        if (document.hidden) return;
+        fetch(urlDasMensagens, { headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.text() : null; })
+            .then(function (html) { if (html) trocar(html, false); })
+            .catch(function () {});
+    }
+    setInterval(atualizar, 10000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) atualizar(); });
+
+    // Ir até a mensagem citada.
+    lista.addEventListener('click', function (e) {
+        var citacao = e.target.closest('[data-ir]');
+        if (!citacao) return;
+        var alvo = document.getElementById('msg-' + citacao.getAttribute('data-ir'));
+        if (!alvo) return;
+        e.preventDefault();
+        alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        alvo.classList.add('destacada');
+        setTimeout(function () { alvo.classList.remove('destacada'); }, 1600);
+    });
+
+    // Apagar sem recarregar.
+    lista.addEventListener('submit', function (e) {
+        var form = e.target.closest('.chat-apagar');
+        if (!form) return;
+        e.preventDefault();
+        if (!confirm(form.getAttribute('data-confirmar'))) return;
+        fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+            .then(resposta)
+            .then(function (r) { if (r.ok) trocar(r.t, false); else alert(r.t); });
+    });
+
+    var form = document.getElementById('chat-form');
+    if (!form) return;
+    var campo = document.getElementById('chat-texto');
+    var erro = document.getElementById('chat-erro');
+    var contador = document.getElementById('chat-contador');
+    var respostaA = document.getElementById('chat-resposta-a');
+    var respondendo = document.getElementById('chat-respondendo');
+    var sugestoes = document.getElementById('chat-sugestoes');
+    var caixaDeMencoes = document.getElementById('chat-mencoes');
+    var botao = document.getElementById('chat-enviar');
+    var pessoas = JSON.parse(document.getElementById('chat-pessoas').textContent);
+    var marcados = {};  // id -> nome
+    var opcoes = [], escolhida = 0;
+
+    function contar() { contador.textContent = campo.value.length + '/' + campo.maxLength; }
+    campo.addEventListener('input', function () { erro.textContent = ''; contar(); sugerir(); });
+
+    // Responder.
+    lista.addEventListener('click', function (e) {
+        if (!e.target.closest('[data-responder]')) return;
+        var msg = e.target.closest('.chat-msg');
+        respostaA.value = msg.getAttribute('data-id');
+        document.getElementById('chat-respondendo-autor').textContent = msg.getAttribute('data-autor');
+        document.getElementById('chat-respondendo-texto').textContent = msg.getAttribute('data-texto');
+        respondendo.hidden = false;
+        campo.focus();
+    });
+    function cancelarResposta() { respostaA.value = ''; respondendo.hidden = true; }
+    document.getElementById('chat-cancelar-resposta').addEventListener('click', cancelarResposta);
+
+    // Marcar com @.
+    function semAcento(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+    function termo() {
+        var antes = campo.value.slice(0, campo.selectionStart);
+        var achou = /(^|\s)@([^\s@]*)$/.exec(antes);
+        return achou ? achou[2] : null;
+    }
+    function sugerir() {
+        var t = termo();
+        sugestoes.innerHTML = '';
+        opcoes = [];
+        if (t === null) { sugestoes.hidden = true; return; }
+        var partes = semAcento(t).split(/\s+/).filter(Boolean);
+        opcoes = pessoas.filter(function (p) {
+            var nome = semAcento(p.nome + ' ' + (p.rotulo || ''));
+            return partes.every(function (x) { return nome.indexOf(x) >= 0; });
+        }).slice(0, 6);
+        escolhida = 0;
+        opcoes.forEach(function (p, i) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            if (i === 0) b.className = 'ativa';
+            var nome = document.createElement('strong');
+            nome.textContent = p.nome;
+            b.appendChild(nome);
+            if (p.rotulo) { var r = document.createElement('small'); r.textContent = p.rotulo; b.appendChild(r); }
+            b.addEventListener('mousedown', function (e) { e.preventDefault(); marcar(p); });
+            sugestoes.appendChild(b);
+        });
+        sugestoes.hidden = opcoes.length === 0;
+    }
+    function marcar(p) {
+        var cursor = campo.selectionStart;
+        var antes = campo.value.slice(0, cursor).replace(/@([^\s@]*)$/, '@' + p.nome + ' ');
+        campo.value = antes + campo.value.slice(cursor);
+        campo.selectionStart = campo.selectionEnd = antes.length;
+        marcados[p.id] = p.nome;
+        sugestoes.hidden = true;
+        opcoes = [];
+        contar();
+        campo.focus();
+    }
+    function destacar(i) {
+        escolhida = (i + opcoes.length) % opcoes.length;
+        Array.prototype.forEach.call(sugestoes.children, function (b, j) { b.className = j === escolhida ? 'ativa' : ''; });
+    }
+
+    campo.addEventListener('keydown', function (e) {
+        if (opcoes.length && !sugestoes.hidden) {
+            if (e.key === 'ArrowDown') { e.preventDefault(); return destacar(escolhida + 1); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); return destacar(escolhida - 1); }
+            if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); return marcar(opcoes[escolhida]); }
+            if (e.key === 'Escape') { sugestoes.hidden = true; opcoes = []; return; }
+        }
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
+        }
+        if (e.key === 'Escape' && !respondendo.hidden) cancelarResposta();
+    });
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!campo.value.trim()) { erro.textContent = 'Escreva a mensagem.'; return; }
+        // Só vale a marcação que ainda está no texto.
+        caixaDeMencoes.innerHTML = '';
+        Object.keys(marcados).forEach(function (id) {
+            if (campo.value.indexOf('@' + marcados[id]) < 0) return;
+            var i = document.createElement('input');
+            i.type = 'hidden'; i.name = 'mencoes'; i.value = id;
+            caixaDeMencoes.appendChild(i);
+        });
+        botao.disabled = true;
+        botao.lastElementChild.textContent = 'Enviando…';
+        fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+            .then(resposta)
+            .then(function (r) {
+                if (!r.ok) { erro.textContent = r.t || 'Não deu para enviar. Tente de novo.'; return; }
+                campo.value = '';
+                marcados = {};
+                cancelarResposta();
+                contar();
+                trocar(r.t, true);
+            })
+            .catch(function () { erro.textContent = 'Sem conexão. Tente de novo.'; })
+            .then(function () { botao.disabled = false; botao.lastElementChild.textContent = 'Enviar'; campo.focus(); });
+    });
+    contar();
+})();
+</script>
+{% endblock %}

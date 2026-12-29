@@ -1,3 +1,4 @@
+from escala.chat_views import entrada_do_chat
 from django.shortcuts import render, get_object_or_404, redirect
 from django.core.paginator import Paginator
 from django.db.models import Q, Count
@@ -72,7 +73,8 @@ def escalas_por_evento(request, pk):
         'direction': direction,
         'escala_fields': escala_fields,
         'resumo': resumo,
-        'query': query
+        'query': query,
+        'chat': entrada_do_chat(request.user, evento),
     }
     return render(request, 'escala/escala_list.html', context)
 
@@ -254,11 +256,13 @@ def minha_escala_detail(request, pk):
         form = DesistenciaForm(request.POST)
         if not form.is_valid():
             # Se o formulário não for válido, renderiza novamente com erros
-            return render(request, 'escala/minha_escala_detail.html', {'escala': escala, 'desistencia_form': form})
+            return render(request, 'escala/minha_escala_detail.html', {
+                'escala': escala, 'desistencia_form': form, 'chat': entrada_do_chat(request.user, escala.evento)})
     else:
         # Se não for uma solicitação POST, simplesmente exibe a página com o formulário vazio
         form = DesistenciaForm(initial={'escala_origem': escala})
-        return render(request, 'escala/minha_escala_detail.html', {'escala': escala, 'desistencia_form': form})
+        return render(request, 'escala/minha_escala_detail.html', {
+            'escala': escala, 'desistencia_form': form, 'chat': entrada_do_chat(request.user, escala.evento)})
 
 
 @login_required

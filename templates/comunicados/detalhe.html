@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Comunicado{% endblock page_title %}
+
+{% block breadcrumb %}
+<ul class="app-breadcrumb breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'base_page' %}"><i class="fa fa-home fa-lg"></i></a></li>
+    <li class="breadcrumb-item"><a href="{% url 'comunicados' %}">Comunicados</a></li>
+    <li class="breadcrumb-item">{{ comunicado.titulo|truncatechars:40 }}</li>
+</ul>
+{% endblock breadcrumb %}
+
+{% block content %}
+{% include 'comunicados/_estilo.html' %}
+<div class="container comunicados-page">
+    <div class="tile">
+        <h3 class="mb-1">{{ comunicado.titulo }}</h3>
+        <div class="cm-suave">{{ remetente }}</div>
+        <div class="cm-suave">{{ comunicado.criado_em|date:"l, d/m/Y H:i" }} · para {{ para_quem }}</div>
+        <p class="cm-texto">{{ comunicado.texto }}</p>
+        {% if meu and numeros %}
+        <p class="cm-suave mt-3 mb-0"><i class="fa fa-eye mr-1"></i>{{ numeros }}</p>
+        <p class="cm-suave mb-0">"Abriram" conta quem recebeu no app e abriu o comunicado no app ou no site; quem recebeu por e-mail não entra nessa conta.</p>
+        {% endif %}
+    </div>
+    <a class="btn btn-secondary" href="{% url 'comunicados' %}"><i class="fa fa-arrow-left mr-1"></i> Voltar</a>
+</div>
+{% endblock content %}

@@ -32,9 +32,12 @@ def _resumo(comunicado):
 
 
 def _numeros(comunicado):
-    """Para quem mandou: quantos receberam, quantos abriram no app e quantos foram por e-mail."""
+    """Para quem mandou: quantos receberam, quantos abriram (no app ou no site) e quantos foram por e-mail.
+
+    Quem recebeu por e-mail e abriu no site não conta nos abertos: o "de" é só de quem recebeu no app.
+    """
     return comunicado.destinatarios.aggregate(
-        pessoas=Count('pk'), lidos=Count('pk', filter=Q(lido_em__isnull=False)),
+        pessoas=Count('pk'), lidos=Count('pk', filter=Q(lido_em__isnull=False, por_email=False)),
         por_email=Count('pk', filter=Q(por_email=True)))
 
 
@@ -54,7 +57,8 @@ class ComunicadosView(APIView):
     def get(self, request):
         enviados = (Comunicado.objects.filter(autor=request.user).select_related('autor', 'equipe')
                     .annotate(pessoas=Count('destinatarios'),
-                              lidos=Count('destinatarios', filter=Q(destinatarios__lido_em__isnull=False)),
+                              lidos=Count('destinatarios', filter=Q(destinatarios__lido_em__isnull=False,
+                                                              destinatarios__por_email=False)),
                               por_email=Count('destinatarios', filter=Q(destinatarios__por_email=True)))[:50])
         return Response({'comunicados': [
             {**_resumo(c), 'pessoas': c.pessoas, 'lidos': c.lidos, 'por_email': c.por_email} for c in enviados]})

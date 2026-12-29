@@ -1,0 +1,38 @@
+{% load chat_do_culto %}
+<div class="chat-mensagens" data-assinatura="{% for m in mensagens %}{{ m.id }},{% endfor %}">
+    {% for m in mensagens %}
+    {% ifchanged m.criada_em|date:"Y-m-d" %}<div class="chat-dia">{{ m.criada_em|date:"l, d/m" }}</div>{% endifchanged %}
+    <div class="chat-msg{% if m.minha %} minha{% endif %}" id="msg-{{ m.id }}" data-id="{{ m.id }}"
+         data-autor="{{ m.autor.nome }}" data-texto="{{ m.texto|truncatechars:140 }}">
+        <div class="chat-balao">
+            {% if not m.minha %}
+            <div class="chat-autor">{{ m.autor.nome }}{% if m.rotulo %} <span class="chat-rotulo">· {{ m.rotulo }}</span>{% endif %}</div>
+            {% endif %}
+            {% if m.resposta_a %}
+            <a class="chat-citacao" href="#msg-{{ m.resposta_a.id }}" data-ir="{{ m.resposta_a.id }}">
+                <strong>{{ m.resposta_a.autor.nome }}</strong>
+                <span>{{ m.resposta_a.texto|truncatechars:140 }}</span>
+            </a>
+            {% endif %}
+            <div class="chat-texto">{% texto_com_mencoes m.texto m.mencoes %}</div>
+            <div class="chat-rodape">
+                <span>{{ m.criada_em|date:"H:i" }}</span>
+                {% if pode_escrever %}
+                <button type="button" class="chat-acao" data-responder>Responder</button>
+                {% endif %}
+                {% if m.pode_apagar %}
+                <form method="post" action="{% url 'apagar_do_chat' m.id %}" class="chat-apagar"
+                      data-confirmar="{% if m.minha %}Apagar a sua mensagem?{% else %}Apagar a mensagem de {{ m.autor.nome }}?{% endif %}">
+                    {% csrf_token %}
+                    <button type="submit" class="chat-acao">Apagar</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p class="chat-vazio">
+        {% if pode_escrever %}Nenhuma mensagem ainda. Combine aqui o que for preciso com {% if equipe %}a equipe{% else %}quem serve no culto{% endif %}.{% else %}Nenhuma mensagem nesta conversa.{% endif %}
+    </p>
+    {% endfor %}
+</div>

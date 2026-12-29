@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Escrever comunicado{% endblock page_title %}
+
+{% block breadcrumb %}
+<ul class="app-breadcrumb breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'base_page' %}"><i class="fa fa-home fa-lg"></i></a></li>
+    <li class="breadcrumb-item"><a href="{% url 'comunicados' %}">Comunicados</a></li>
+    <li class="breadcrumb-item">Escrever</li>
+</ul>
+{% endblock breadcrumb %}
+
+{% block content %}
+{% include 'comunicados/_estilo.html' %}
+<div class="container comunicados-page">
+    <div class="tile">
+        <h3 class="mb-1">Escrever comunicado</h3>
+        <p class="cm-suave">Quem tem o app recebe um aviso no celular e o comunicado fica no sino; quem não tem recebe por e-mail.</p>
+
+        <form method="post" id="cm-form" style="max-width: 680px;">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="cm-destino">Para quem</label>
+                <select id="cm-destino" name="destino" class="form-control">
+                    {% for d in destinos %}
+                    <option value="{{ d.valor }}" data-rotulo="{{ d.rotulo }}" data-pessoas="{{ d.pessoas }}"
+                            data-app="{{ d.no_app }}" data-email="{{ d.por_email }}"{% if d.valor == dados.destino %} selected{% endif %}>{{ d.rotulo }}</option>
+                    {% endfor %}
+                </select>
+                <small class="cm-suave d-block mt-1" id="cm-alcance" aria-live="polite"></small>
+            </div>
+            <div class="form-group">
+                <label for="cm-titulo">Título</label>
+                <input id="cm-titulo" name="titulo" class="form-control" maxlength="120" required value="{{ dados.titulo }}"
+                       placeholder="Ex.: Ensaio no sábado">
+            </div>
+            <div class="form-group">
+                <label for="cm-texto">Mensagem</label>
+                <textarea id="cm-texto" name="texto" class="form-control" rows="7" maxlength="{{ tamanho_maximo }}" required
+                          placeholder="Escreva o recado">{{ dados.texto }}</textarea>
+                <small class="cm-suave d-block mt-1 text-right" id="cm-contador"></small>
+            </div>
+            <div class="d-flex flex-wrap" style="gap: 10px;">
+                <a class="btn btn-secondary" href="{% url 'comunicados' %}">Cancelar</a>
+                <button type="submit" class="btn btn-success"><i class="fa fa-paper-plane mr-1"></i> Enviar comunicado</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    var destino = document.getElementById('cm-destino');
+    var alcance = document.getElementById('cm-alcance');
+    var texto = document.getElementById('cm-texto');
+    var contador = document.getElementById('cm-contador');
+    function plural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
+    function opcao() { return destino.options[destino.selectedIndex]; }
+    function mostrarAlcance() {
+        var o = opcao(), pessoas = +o.dataset.pessoas, app = +o.dataset.app, email = +o.dataset.email;
+        alcance.textContent = 'Vai para ' + plural(pessoas, 'pessoa', 'pessoas') + ': ' + app + ' no celular e ' + email + ' por e-mail.';
+    }
+    function contar() { contador.textContent = texto.value.length + '/' + texto.maxLength; }
+    destino.addEventListener('change', mostrarAlcance);
+    texto.addEventListener('input', contar);
+    mostrarAlcance();
+    contar();
+    document.getElementById('cm-form').addEventListener('submit', function (e) {
+        var o = opcao();
+        if (!confirm('Enviar para ' + o.dataset.rotulo + '?\n\nVai para ' + plural(+o.dataset.pessoas, 'pessoa', 'pessoas') + '. Depois de enviado, não dá para desfazer.')) {
+            e.preventDefault();
+        }
+    });
+})();
+</script>
+{% endblock content %}

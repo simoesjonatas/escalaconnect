@@ -55,6 +55,8 @@
             <span>Voltar</span>
         </a>
 
+        {% include 'escala/_entrada_do_chat.html' %}
+
         {% if not escala.confirmada and not escala.has_solicitacao_troca_aberta %}
         <form method="POST" action="{% url 'confirmar_minha_escala' escala.pk %}">
             {% csrf_token %}

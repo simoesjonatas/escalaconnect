@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Comunicados{% endblock page_title %}
+
+{% block breadcrumb %}
+<ul class="app-breadcrumb breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'base_page' %}"><i class="fa fa-home fa-lg"></i></a></li>
+    <li class="breadcrumb-item">Comunicados</li>
+</ul>
+{% endblock breadcrumb %}
+
+{% block content %}
+{% include 'comunicados/_estilo.html' %}
+<div class="container comunicados-page">
+    <div class="tile">
+        <div class="cm-topo">
+            <div>
+                <h3 class="mb-1">Comunicados</h3>
+                <p class="cm-suave mb-0">
+                    {% if pode_escrever %}Mande um recado para a sua equipe: quem tem o app recebe um aviso no celular e quem não tem recebe por e-mail.{% else %}Os recados da liderança e da administração para você.{% endif %}
+                </p>
+            </div>
+            {% if pode_escrever %}
+            <a class="btn btn-success" href="{% url 'comunicado_novo' %}"><i class="fa fa-bullhorn mr-1"></i> Escrever comunicado</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if enviados %}
+    <div class="tile">
+        <h4 class="mb-2">Enviados por você</h4>
+        {% for c in enviados %}
+        <a class="cm-item" href="{% url 'comunicado_detalhe' c.pk %}">
+            <div class="cm-cabeca">
+                <strong>{{ c.titulo }}</strong>
+                <span class="cm-suave">{{ c.criado_em|date:"d/m/Y H:i" }} · para {{ c.para_quem }}</span>
+            </div>
+            <p class="cm-previa">{{ c.texto }}</p>
+            {% if c.numeros %}<div class="cm-suave"><i class="fa fa-eye mr-1"></i>{{ c.numeros }}</div>{% endif %}
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="tile">
+        <h4 class="mb-2">Recebidos</h4>
+        {% for d in recebidos %}
+        <a class="cm-item" href="{% url 'comunicado_detalhe' d.comunicado.pk %}">
+            <div class="cm-cabeca">
+                <strong>{{ d.comunicado.titulo }}</strong>
+                {% if not d.lido_em %}<span class="cm-tag">Novo</span>{% endif %}
+                <span class="cm-suave">{{ d.comunicado.criado_em|date:"d/m/Y H:i" }}</span>
+            </div>
+            <div class="cm-suave">{{ d.remetente }}</div>
+            <p class="cm-previa">{{ d.comunicado.texto }}</p>
+        </a>
+        {% empty %}
+        <p class="text-muted mb-0">Nenhum comunicado recebido por enquanto.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock content %}

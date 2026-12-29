@@ -2,7 +2,7 @@ from django.urls import path
 from .views import *
 from escala.desistencia_views import *
 from escala.solicitacao_troca_views import *
-from escala import vagas_views
+from escala import chat_views, vagas_views
 
 urlpatterns = [
     
@@ -14,6 +14,12 @@ urlpatterns = [
     path('vagas/<int:pk>/oferecer/', vagas_views.oferecer_para_vaga, name='oferecer_para_vaga'),
     path('vagas/<int:pk>/desistir/', vagas_views.desistir_da_vaga, name='desistir_da_vaga'),
     path('ofertas/<int:pk>/recusar/', vagas_views.recusar_oferta, name='recusar_oferta'),
+    path('chat/<int:pk>/', chat_views.chat_do_culto, name='chat_do_culto'),
+    path('chat/<int:pk>/mensagens/', chat_views.mensagens_do_chat, name='mensagens_do_chat'),
+    path('chat/<int:pk>/enviar/', chat_views.enviar_no_chat, name='enviar_no_chat'),
+    path('chat/<int:pk>/silenciar/', chat_views.silenciar_chat, name='silenciar_chat'),
+    path('chat/<int:pk>/bloquear/', chat_views.bloquear_chat, name='bloquear_chat'),
+    path('chat/mensagem/<int:pk>/apagar/', chat_views.apagar_do_chat, name='apagar_do_chat'),
     path('funcoes-eventos/', aplicar_funcoes_eventos, name='aplicar_funcoes_eventos'),
 
     
