@@ -215,6 +215,16 @@ export function useEscalarNaVaga(vagaId: number) {
   });
 }
 
+/** Tirar quem está escalado (a vaga fica aberta) ou excluir a função do culto; a pessoa recebe um aviso. */
+export function useMudarEscala(escalaId: number) {
+  const atualizar = useAtualizarPainel();
+  return useMutation({
+    mutationFn: (acao: 'tirar' | 'excluir') =>
+      acao === 'tirar' ? api('POST', `/lider/vagas/${escalaId}/tirar/`) : api('DELETE', `/lider/escalas/${escalaId}/`),
+    onSettled: atualizar,
+  });
+}
+
 export const useCultos = (ativo = true) =>
   useQuery({ queryKey: ['lider', 'cultos'], queryFn: () => api<Culto[]>('GET', '/lider/cultos/'), enabled: ativo });
 

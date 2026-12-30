@@ -225,8 +225,7 @@ def substituir_na_escala(escala, usuario, mesmo_evento=False):
     """
     if escala.confirmada:
         raise RegraDeNegocio("Essa pessoa já confirmou a escala.", code='ja_confirmada')
-    if (Desistencia.objects.filter(escala=escala, aprovada=False).exists()
-            or SolicitacaoTroca.objects.filter(escala_origem=escala, aprovada=False).exists()):
+    if _pedido_pendente(escala):
         raise RegraDeNegocio("Esta escala tem um pedido à espera; decida o pedido.", code='pedido_pendente')
     anterior_id = escala.usuario_id
     escala.usuario = None
@@ -235,6 +234,38 @@ def substituir_na_escala(escala, usuario, mesmo_evento=False):
         _avisar_saida_da_escala(anterior_id, escala, mensagens_push.substituido, Notification.PURPOSE_REPLACED)
     return escala
 
+
+def _pedido_pendente(escala):
+    return (Desistencia.objects.filter(escala=escala, aprovada=False).exists()
+            or SolicitacaoTroca.objects.filter(escala_origem=escala, aprovada=False).exists())
+
+
+def tirar_da_escala(escala):
+    """Tira quem está escalado (confirmado ou não) e deixa a vaga em aberto: a equipe pode se
+    oferecer e o líder escolhe depois. Quem sai recebe um aviso se o evento ainda não terminou.
+
+    Impedimento ou troca à espera se resolvem aprovando o pedido (que já libera a vaga).
+    """
+    if not escala.usuario_id:
+        raise RegraDeNegocio("Esta vaga já está em aberto.", code='vaga_aberta')
+    if _pedido_pendente(escala):
+        raise RegraDeNegocio("Esta escala tem um pedido à espera: aprove o pedido para deixar a vaga aberta.",
+                             code='pedido_pendente')
+    anterior_id = escala.usuario_id
+    escala.clear_escala()
+    if escala.evento.data_fim > timezone.now():
+        _avisar_saida_da_escala(anterior_id, escala, mensagens_push.tirado_da_escala, Notification.PURPOSE_REMOVED)
+    return escala
+
+
+def excluir_escala(escala):
+    """Exclui a função do evento (com ofertas e pedidos dela). Quem estava escalado é avisado se
+    o evento ainda não terminou."""
+    if escala.usuario_id and escala.evento.data_fim > timezone.now():
+        # Sem escala_id: a escala deixa de existir, e o toque no aviso abre a lista de escalas.
+        notificar_push(escala.usuario_id, *mensagens_push.funcao_excluida(escala),
+                       tipo='saiu_da_escala', purpose=Notification.PURPOSE_REMOVED)
+    escala.delete()
 
 
 def escolhas_da_pessoa(usuario, equipes):

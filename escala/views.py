@@ -21,7 +21,9 @@ from escala.utils import (
     LIMITE_ESCALAS_POR_MES, anotar_podem_servir, escalas_com_situacao, ofertas_da_vaga, preencher_vagas, resumo_das_escalas,
     usuarios_disponiveis_para_evento,
 )
-from escala.services import RegraDeNegocio, confirmar_escala, escalas_futuras, validar_confirmacao
+from escala.services import (
+    RegraDeNegocio, confirmar_escala, escalas_futuras, excluir_escala, tirar_da_escala, validar_confirmacao,
+)
 
 
 def _user_can_manage_event_functions(user):
@@ -106,12 +108,23 @@ def escala_update(request, pk):
 
     return render(request, 'escala/escala_form.html', {'form': form, 'escala': escala, 'evento': escala.evento})
 
-@require_lideranca
+def _pode_mudar_a_escala(usuario, escala):
+    """Admin ou líder da equipe da escala."""
+    return (usuario.is_staff or usuario.is_superuser
+            or Lideranca.objects.filter(usuario=usuario, equipe=escala.funcao.equipe).exists())
+
+
+@login_required
 def escala_delete(request, pk):
-    escala = get_object_or_404(Escala, pk=pk)
+    """Exclui a função do evento; quem estava escalado recebe um aviso (escala.services)."""
+    escala = get_object_or_404(Escala.objects.select_related('evento', 'funcao__equipe', 'usuario'), pk=pk)
+    if not _pode_mudar_a_escala(request.user, escala):
+        return render(request, '403_forbidden.html', status=403)
     if request.method == 'POST':
-        escala.delete()
-        return redirect('evento_escalas', pk=escala.evento.pk)
+        evento_id = escala.evento_id
+        excluir_escala(escala)
+        messages.success(request, 'Função excluída do evento.')
+        return redirect('evento_escalas', pk=evento_id)
 
     return render(request, 'escala/escala_confirm_delete.html', {'escala': escala})
 
@@ -305,37 +318,34 @@ def escalar_usuario_equipe(request, escala_id, usuario_id):
         messages.error(request, 'Você não tem permissão para realizar esta ação.')
     return redirect(reverse('listar_escalas', kwargs={'equipe_pk': escala.equipe.pk}))
 
+def _tirar_da_escala(request, escala):
+    """Tira a pessoa e deixa a vaga aberta (só por POST); ela recebe um aviso (escala.services)."""
+    if request.method != 'POST':
+        return
+    if not _pode_mudar_a_escala(request.user, escala):
+        messages.error(request, 'Você não tem permissão para mudar esta escala.')
+        return
+    nome = escala.usuario.get_full_name() or escala.usuario.username if escala.usuario_id else ''
+    try:
+        tirar_da_escala(escala)
+    except RegraDeNegocio as erro:
+        messages.error(request, str(erro))
+    else:
+        messages.success(request, f'{nome} saiu da escala e recebeu um aviso. A vaga está em aberto: '
+                                  'a equipe pode se oferecer.')
+
+
 @login_required
 def cancelar_escala_equipe(request, escala_id):
-    escala = get_object_or_404(Escala, pk=escala_id)
-    is_leader = Lideranca.objects.filter(usuario=request.user, equipe=escala.funcao.equipe).exists()
-
-    if request.user.is_staff or request.user.is_superuser or is_leader:
-        escala.usuario = None
-        escala.confirmada = False
-        escala.data_confirmacao = None
-        escala.save()
-        messages.success(request, 'Escala cancelada com sucesso. A vaga está em aberto.')
-    else:
-        messages.error(request, 'Você não tem permissão para cancelar esta escala.')
-
+    escala = get_object_or_404(Escala.objects.select_related('evento', 'funcao__equipe', 'usuario'), pk=escala_id)
+    _tirar_da_escala(request, escala)
     return redirect('escala_detail_equipe', equipe_pk=escala.equipe.pk, pk=escala.pk)
 
 
 @login_required
 def cancelar_escala(request, escala_id):
-    escala = get_object_or_404(Escala, pk=escala_id)
-    is_leader = Lideranca.objects.filter(usuario=request.user, equipe=escala.funcao.equipe).exists()
-
-    if request.user.is_staff or request.user.is_superuser or is_leader:
-        escala.usuario = None
-        escala.confirmada = False
-        escala.data_confirmacao = None
-        escala.save()
-        messages.success(request, 'Escala cancelada com sucesso.')
-    else:
-        messages.error(request, 'Você não tem permissão para cancelar esta escala.')
-
+    escala = get_object_or_404(Escala.objects.select_related('evento', 'funcao__equipe', 'usuario'), pk=escala_id)
+    _tirar_da_escala(request, escala)
     return redirect('escala_detail', pk=escala_id)
 
 @login_required

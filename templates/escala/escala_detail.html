@@ -59,12 +59,16 @@
         <a class="btn btn-secondary" href="{% url 'evento_escalas' escala.evento.pk %}">Voltar</a>
         {% if request.user.is_staff or request.user.is_superuser %}
         <a class="btn btn-warning" href="{% url 'escala_update' escala.pk %}">Editar</a>
-        <a class="btn btn-danger" href="{% url 'escala_delete' escala.pk %}">Excluir</a>
         {% endif %}
-        {% if escala.confirmada %}
-            {% if request.user.is_staff or request.user.is_superuser or is_leader %}
-            <a class="btn btn-info" href="{% url 'cancelar_escala' escala.pk %}">Cancelar Escala</a>
+        {% if request.user.is_staff or request.user.is_superuser or is_leader %}
+            {% if escala.usuario and not escala.has_impedimento and not escala.has_solicitacao_troca_aberta %}
+            <form method="post" action="{% url 'cancelar_escala' escala.pk %}" class="d-inline"
+                  onsubmit="return confirm('Tirar {{ escala.usuario.get_full_name|default:escala.usuario.username|escapejs }} da escala? A pessoa recebe um aviso e a vaga fica em aberto: a equipe pode se oferecer.');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-info"><i class="fa fa-user-minus"></i> Tirar da escala</button>
+            </form>
             {% endif %}
+            <a class="btn btn-danger" href="{% url 'escala_delete' escala.pk %}"><i class="fa fa-trash"></i> Excluir função do evento</a>
         {% endif %}
     </div>
 

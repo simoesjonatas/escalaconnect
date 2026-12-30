@@ -243,9 +243,9 @@ class VagasTests(VagasTestCase):
         self.assertNotIn(self.vaga.pk, [v['id'] for v in self.client.get('/api/v1/lider/vagas/').data])
         self.vaga.confirmada = True
         self.vaga.save()
-        self.assertEqual(self.client.post(
-            f'/api/v1/lider/vagas/{self.vaga.pk}/escalar/', {'usuario_id': self.sem_disp.pk}, format='json',
-        ).status_code, 404)
+        resp = self.client.post(
+            f'/api/v1/lider/vagas/{self.vaga.pk}/escalar/', {'usuario_id': self.sem_disp.pk}, format='json')
+        self.assertEqual((resp.status_code, resp.data['code']), (400, 'ja_confirmada'))
 
     def test_evento_ja_comecado_ainda_aceita_ate_terminar(self):
         """Como a tela do culto: o líder completa a escala durante o evento (ex.: COPY DIÁRIA, 12h às 22h)."""
@@ -386,14 +386,17 @@ class SubstitutoAntesDeAprovarTests(VagasTestCase):
         self.assertEqual((self.escala.usuario, self.impedimento.aprovada), (self.user, False))
         self.assertEqual(self.enviadas_para(self.device.expo_token), [])
 
-    def test_escala_confirmada_sem_pedido_continua_fechada(self):
+    def test_escala_confirmada_abre_mas_nao_troca_direto(self):
         self.impedimento.delete()
         self.escala.confirmada = True
         self.escala.save()
-        self.assertEqual(self.como(self.lider).get(f'/api/v1/lider/vagas/{self.escala.pk}/').status_code, 404)
+        dados = self.como(self.lider).get(f'/api/v1/lider/vagas/{self.escala.pk}/').data
+        self.assertTrue(dados['confirmada'])  # o app mostra só tirar da escala ou excluir a função
         resp = self.client.post(
             f'/api/v1/lider/vagas/{self.escala.pk}/escalar/', {'usuario_id': self.disponivel.pk}, format='json')
-        self.assertEqual(resp.status_code, 404)
+        self.assertEqual((resp.status_code, resp.data['code']), (400, 'ja_confirmada'))
+        self.escala.refresh_from_db()
+        self.assertEqual(self.escala.usuario, self.user)
 
     def test_quem_nao_confirmou_pode_ser_trocado(self):
         self.impedimento.delete()

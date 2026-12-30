@@ -92,6 +92,12 @@ No site: **Integrantes** da equipe → **Dias que marcou** (também no detalhe d
 ### Pela tela do culto
 **Liderança → Cultos** → toque no culto. Você vê cada função das **suas equipes** com quem está escalado, quem confirmou e as vagas. Toque numa vaga para escalar, ou numa pessoa que ainda não confirmou para **trocar por outra** (quem sai recebe o aviso "Mudança na sua escala"). Para ver também as outras equipes do culto (só para consulta), toque em **Ver a escala completa do culto**, logo abaixo do resumo.
 
+**Tirar alguém da escala ou excluir uma função:** toque na função (inclusive nas já confirmadas) e use **Mudar a escala**:
+- **Tirar [pessoa] e deixar a vaga aberta:** a pessoa sai da escala e recebe o aviso "Mudança na sua escala". A vaga fica em aberto: quem é da equipe pode tocar em **Quero servir**, e você escolhe depois. Quem já confirmou só sai assim; não dá para trocar direto por outra pessoa. Se a escala tem impedimento ou troca à espera, decida o pedido (aprovar já deixa a vaga aberta).
+- **Excluir esta função do culto:** a função some deste culto (com as ofertas para ela). Se havia alguém escalado, a pessoa recebe um aviso. Não dá para desfazer.
+
+No site, os mesmos botões ficam no detalhe da escala: **Tirar da escala** e **Excluir função do evento**.
+
 No **Calendário**, ao tocar num dia, cada culto mostra o resumo da **sua equipe** (vagas em aberto, quem quer servir, quem falta confirmar) e o botão **Abrir o culto para escalar**.
 
 <p align="center"><img src="img/lider-culto.png" width="250"> <img src="img/calendario-dia.png" width="250"></p>

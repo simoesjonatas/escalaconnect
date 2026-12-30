@@ -174,11 +174,15 @@ export type Candidato = Pessoa & {
 /** Impedimento ou troca à espera na escala: o líder vê quem pode substituir antes de aprovar. */
 export type PedidoNaEscala = { tipo: 'impedimentos' | 'trocas'; id: number; pessoa: Pessoa; motivo: string | null };
 
-/** `pessoa`: quem está na escala sem ter confirmado (o líder pode trocar); nula na vaga em aberto. */
+/**
+ * `pessoa`: quem está na escala (nula na vaga em aberto). `confirmada`: a pessoa já confirmou; aí o
+ * líder não troca direto, só tira da escala (a vaga fica aberta) ou exclui a função.
+ */
 export type DetalheDaVaga = {
   vaga: Vaga;
   pedido?: PedidoNaEscala | null;
   pessoa?: Pessoa | null;
+  confirmada?: boolean;
   candidatos: Candidato[];
 };
 

@@ -81,6 +81,18 @@ def substituido(escala):
     return 'Mudança na sua escala', f'A liderança colocou outra pessoa em {escala.funcao.nome} · {_dia(escala.evento.data_inicio)}'
 
 
+def tirado_da_escala(escala):
+    """O líder tirou a pessoa e deixou a vaga em aberto."""
+    return 'Mudança na sua escala', f'A liderança tirou você de {escala.funcao.nome} · {_dia(escala.evento.data_inicio)}'
+
+
+def funcao_excluida(escala):
+    """O líder excluiu do culto a função em que a pessoa estava escalada."""
+    return ('Mudança na sua escala',
+            f'{escala.funcao.nome} saiu de {escala.evento.nome} · {_dia(escala.evento.data_inicio)}: '
+            'você não está mais escalado')
+
+
 def pedido_recusado(escala):
     return 'Você continua escalado', f'A liderança não aprovou o pedido para {_dia(escala.evento.data_inicio)}'
 

@@ -124,9 +124,13 @@ export default function CultoDoLider() {
                       {escala.pessoa ? (
                         <>
                           <Texto>{escala.pessoa.nome}</Texto>
-                          {podeSubstituir(escala) && (
-                            <Suave>{temPedido(escala) ? 'Tocar para ver quem pode substituir' : 'Tocar para ver quem mais está disponível'}</Suave>
-                          )}
+                          <Suave>
+                            {temPedido(escala)
+                              ? 'Tocar para ver quem pode substituir'
+                              : podeSubstituir(escala)
+                                ? 'Tocar para ver quem mais está disponível'
+                                : 'Tocar para tirar da escala ou excluir a função'}
+                          </Suave>
                         </>
                       ) : (
                         <>
@@ -147,9 +151,8 @@ export default function CultoDoLider() {
                       )}
                     </Cartao>
                   );
-                  return escala.pessoa && !podeSubstituir(escala) ? (
-                    <View key={escala.id}>{cartao}</View>
-                  ) : (
+                  // Toda escala abre: escalar, substituir, tirar da escala ou excluir a função.
+                  return (
                     <Pressable
                       key={escala.id}
                       accessibilityRole="button"

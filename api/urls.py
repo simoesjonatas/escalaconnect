@@ -112,6 +112,8 @@ urlpatterns = [
     path('lider/integrantes/<int:pk>/', equipe_do_lider.IntegranteView.as_view(), name='api_lider_integrante'),
     path('lider/vagas/<int:pk>/', lideranca.VagaDetailView.as_view(), name='api_lider_vaga'),
     path('lider/vagas/<int:pk>/escalar/', lideranca.EscalarView.as_view(), name='api_lider_escalar'),
+    path('lider/vagas/<int:pk>/tirar/', lideranca.TirarDaEscalaView.as_view(), name='api_lider_tirar'),
+    path('lider/escalas/<int:pk>/', lideranca.EscalaDoLiderView.as_view(), name='api_lider_escala'),
     path('lider/pessoas/<int:pk>/escolhas/', lideranca.EscolhasDaPessoaView.as_view(),
          name='api_lider_escolhas_da_pessoa'),
 

@@ -131,7 +131,7 @@ class TirarDaEscalaPelaEquipeTests(TestCase):
         resp = self.client.get(self.detalhe)
         self.assertContains(resp, 'Tirar da escala')
         self.assertContains(resp, 'id="buscaMembro"')  # busca de membro no modal
-        resp = self.client.get(self.cancelar)
+        resp = self.client.post(self.cancelar)  # por POST (o formulário do botão)
         self.assertRedirects(resp, self.detalhe)
         self.escala.refresh_from_db()
         self.assertIsNone(self.escala.usuario)
@@ -139,7 +139,7 @@ class TirarDaEscalaPelaEquipeTests(TestCase):
 
     def test_voluntario_comum_nao_tira(self):
         self.client.force_login(self.voluntario)
-        self.client.get(self.cancelar)
+        self.client.post(self.cancelar)
         self.escala.refresh_from_db()
         self.assertEqual(self.escala.usuario, self.voluntario)
 

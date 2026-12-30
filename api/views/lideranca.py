@@ -141,19 +141,6 @@ def _vagas(equipes):
     return _escalas_proximas(equipes).filter(usuario__isnull=True)
 
 
-def _substituiveis(equipes):
-    """Vagas, escalas com impedimento/troca à espera e escalas ainda não confirmadas: o líder vê
-    quem pode ocupar ou substituir antes de decidir."""
-    return (
-        _escalas_proximas(equipes)
-        .annotate(
-            impedimento_aberto=Exists(Desistencia.objects.filter(escala=OuterRef('pk'), aprovada=False)),
-            troca_aberta=Exists(SolicitacaoTroca.objects.filter(escala_origem=OuterRef('pk'), aprovada=False)),
-        )
-        .filter(Q(usuario__isnull=True) | Q(confirmada=False) | Q(impedimento_aberto=True) | Q(troca_aberta=True))
-    )
-
-
 def _pedido_aberto(escala):
     """Impedimento ou troca à espera do líder nesta escala (um por vez, pela regra de escala.services)."""
     if not escala.usuario_id:
@@ -192,11 +179,13 @@ class VagaDetailView(LiderView):
     """Uma vaga e os membros aprovados da equipe que podem ocupá-la, disponíveis primeiro.
 
     Também abre escalas com impedimento ou troca à espera (`pedido`) e escalas que a pessoa
-    ainda não confirmou (`pessoa`), para o líder ver quem pode substituir.
+    ainda não confirmou (`pessoa`), para o líder ver quem pode substituir. Escalas confirmadas
+    abrem também (`confirmada`), para o líder tirar a pessoa ou excluir a função; substituir
+    quem confirmou não dá (tira primeiro, escala depois).
     """
 
     def get_vaga(self, pk):
-        return get_object_or_404(_substituiveis(self.equipes()), pk=pk)
+        return get_object_or_404(_escalas_proximas(self.equipes()), pk=pk)
 
     def get(self, request, pk):
         vaga = self.get_vaga(pk)
@@ -237,8 +226,27 @@ class VagaDetailView(LiderView):
             'vaga': {**VagaSerializer(vaga).data, 'disponiveis': len(disponiveis)},
             'pedido': _dados_do_pedido(_pedido_aberto(vaga)),
             'pessoa': PessoaSerializer(vaga.usuario).data if vaga.usuario_id else None,
+            'confirmada': bool(vaga.usuario_id and vaga.confirmada),
             'candidatos': CandidatoSerializer(candidatos, many=True).data,
         })
+
+
+class EscalaDoLiderView(VagaDetailView):
+    """DELETE: exclui a função do culto; quem estava escalado recebe um aviso."""
+    http_method_names = ['delete', 'options']
+
+    def delete(self, request, pk):
+        escala_services.excluir_escala(self.get_vaga(pk))
+        return Response(status=204)
+
+
+class TirarDaEscalaView(VagaDetailView):
+    """POST: tira quem está escalado e deixa a vaga em aberto; a pessoa recebe um aviso."""
+    http_method_names = ['post', 'options']
+
+    def post(self, request, pk):
+        escala_services.tirar_da_escala(self.get_vaga(pk))
+        return Response(status=204)
 
 
 class EscalarView(VagaDetailView):
